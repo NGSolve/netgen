@@ -198,3 +198,23 @@ def test_2d_layer_material_name(new_material, expected):
     mesh = geo.GenerateMesh(maxh=0.3, boundary_layers=[BoundaryLayerParameters("outer", [0.05, 0.05], new_material, domain="air")])
     used = sorted({el.index for el in mesh.Elements2D()})
     assert [mesh.GetMaterial(i) for i in used] == ["air", "core"] + expected
+
+def _circle_square_geom2d():
+    from netgen.geom2d import SplineGeometry
+    geo = SplineGeometry()
+    geo.AddCircle((0,0), 1, leftdomain=1, rightdomain=0, bc="outer")
+    geo.AddRectangle((-0.3,-0.3), (0.3,0.3), leftdomain=2, rightdomain=1, bc="inner")
+    geo.SetMaterial(1, "air")
+    geo.SetMaterial(2, "core")
+    return geo
+
+def test_2d_layer_geom2d_selects_by_name():
+    def layer_els(boundary):
+        mesh = _circle_square_geom2d().GenerateMesh(maxh=0.3, boundary_layers=[BoundaryLayerParameters(boundary, [0.05, 0.05], "bl", domain="air")])
+        layer = [i for i in range(1, mesh.GetNFaceDescriptors()+1) if mesh.GetMaterial(i) == "bl"]
+        assert len(layer) == 1
+        return sum(el.index == layer[0] for el in mesh.Elements2D())
+    n_outer, n_inner, n_both = layer_els("outer"), layer_els("inner"), layer_els("outer|inner")
+    assert 0 < n_inner < n_outer < n_both
+    with pytest.raises(Exception, match="no boundary matches"):
+        layer_els("nothing")

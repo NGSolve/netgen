@@ -894,7 +894,9 @@ namespace netgen
         else if(auto s = get_if<string>(&blp.domain); s)
         {
            std::regex pattern(*s);
-           for(int i = 1; i <= mesh.GetNDomains(); i++)
+           // 2d: domain k is face descriptor k, GetNDomains() counts 3d domains
+           int ndom = mesh.GetDimension() == 2 ? mesh.GetNFD() : mesh.GetNDomains();
+           for(int i = 1; i <= ndom; i++)
               if(std::regex_match(mesh.GetMaterial(i), pattern))
                  domains.Append(i);
            if(auto geo = mesh.GetGeometry(); geo)
@@ -921,6 +923,9 @@ namespace netgen
               if(std::regex_match(ed.GetName(), pattern) && !boundaries.Contains(ed.EdgeNr()))
                  boundaries.Append(ed.EdgeNr());
            }
+           // empty means all boundaries
+           if(boundaries.Size() == 0)
+              throw Exception("Boundary layer in 2d: no boundary matches '" + *s + "'");
         }
         else
            for(auto b : *get_if<std::vector<int>>(&blp.boundary))

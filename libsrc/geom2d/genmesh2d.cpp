@@ -467,6 +467,25 @@ namespace netgen
 
     mesh->CalcLocalH(mp.grading);
 
+    // boundary and domain names first, boundary layers select by them
+    int ngeodom = 0;
+    for (int edi = 1; edi <= mesh->GetNED(); edi++)
+      {
+        auto & ed = mesh->GetEdgeDescriptor(edi);
+        ngeodom = max3(ngeodom, ed.DomainIn(), ed.DomainOut());
+        int enr = ed.EdgeNr();  // 1-based spline index set by Partition()
+        if (enr < 1 || enr > geometry.GetNSplines())
+          continue;
+        ed.SetName(geometry.GetBCName(geometry.GetSpline(enr-1).bc));
+      }
+    for (int domnr = 1; domnr <= ngeodom; domnr++)
+      {
+        char * material;
+        geometry.GetMaterial (domnr, material);
+        if (material)
+          mesh->SetMaterial (domnr, material);
+      }
+
     auto bl_infos = InsertBoundaryLayers2d (*mesh, mp);
 
     BitArray is_layer_domain;
@@ -521,15 +540,6 @@ namespace netgen
     mesh->ClearFaceDescriptors();
     for (int i = 1; i <= maxdomnr; i++)
       mesh->AddFaceDescriptor (FaceRegion (i, 0, 0, i));
-
-    for (int edi = 1; edi <= mesh->GetNED(); edi++)
-      {
-        auto & ed = mesh->GetEdgeDescriptor(edi);
-        int enr = ed.EdgeNr();  // 1-based spline index set by Partition()
-        if (enr < 1 || enr > geometry.GetNSplines())
-          continue;  // not from the geometry, e.g. in front of a boundary layer
-        ed.SetName(geometry.GetBCName(geometry.GetSpline(enr-1).bc));
-      }
 
     t_h.Stop();
 
