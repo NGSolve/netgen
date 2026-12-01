@@ -50,6 +50,7 @@ struct BoundaryLayer2dInfo
   Array<int> moved_edge_descriptors;      // boundaries the layer was grown from
   Array<int> bl_edge_descriptors;         // boundary under the layer ...
   Array<int> bl_edge_descriptors_orig;    // ... and where it came from
+  string new_material;   // applied in Finalize, empty -> "layer_<domain>"
 };
 
 DLL_HEADER BoundaryLayer2dInfo InsertBoundaryLayer2d (Mesh& mesh, int domain, const Array<double>& thicknesses, bool should_make_new_domain = true, const Array<int>& boundaries = Array<int>{});

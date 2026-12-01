@@ -931,12 +931,32 @@ namespace netgen
 
         bool make_new_domain = blp.new_material.has_value();
 
+        // like 3d: a map goes from boundary-name regex to layer material
+        string new_material;
+        if(make_new_domain)
+        {
+           if(auto mat = get_if<string>(&*blp.new_material); mat)
+              new_material = *mat;
+           else
+              for(auto & [bcname, matname] : *get_if<std::map<string,string>>(&*blp.new_material))
+              {
+                 std::regex pattern(bcname);
+                 for(int i = 1; i <= mesh.GetNED() && new_material.empty(); i++)
+                 {
+                    const auto & ed = mesh.GetEdgeDescriptor(i);
+                    if((boundaries.Size() == 0 || boundaries.Contains(ed.EdgeNr()))
+                       && std::regex_match(ed.GetName(), pattern))
+                       new_material = matname;
+                 }
+                 if(!new_material.empty()) break;
+              }
+        }
+
         for(auto domain : domains)
         {
            auto info = InsertBoundaryLayer2d(mesh, domain, thicknesses, make_new_domain, boundaries);
-           if(make_new_domain)
-              if(auto mat = get_if<string>(&*blp.new_material); mat)
-                 mesh.SetMaterial(info.new_domain, *mat);
+           // surface meshing rebuilds the face descriptors, Finalize names the layer
+           info.new_material = new_material;
            infos.Append(std::move(info));
         }
      }
@@ -952,7 +972,16 @@ namespace netgen
      for(const auto & info : infos)
      {
         if(info.make_new_domain)
+        {
+           if(info.new_domain > mesh.GetNFD())
+              continue;
+           string domname = info.domain <= mesh.GetNFD()
+              ? mesh.GetFaceDescriptor(FaceRegionIndex::FromNr1(info.domain)).GetBCName() : string("default");
+           string name = info.new_material.empty() ? "layer_" + domname : info.new_material;
+           // face descriptor directly: OCC meshes are still 3D here
+           mesh.GetFaceDescriptor(FaceRegionIndex::FromNr1(info.new_domain)).SetBCName(name);
            continue;
+        }
         any = true;
         n_edge_descriptors = min2(n_edge_descriptors, info.n_edge_descriptors);
 

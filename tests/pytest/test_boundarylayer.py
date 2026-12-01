@@ -182,3 +182,19 @@ def _test_with_inner_corner(outside, capfd):
     assert not "elements are not matching" in capture.out
     assert ngs.Integrate(1, mesh.Materials("core")) == pytest.approx(0.0212 if outside else 0.02)
     assert ngs.Integrate(1, mesh.Materials("oil")) == pytest.approx(0.9868 if outside else 0.988)
+
+@pytest.mark.parametrize("new_material,expected", [("bl", ["bl"]),
+                                                   ({"out.*": "bl_map"}, ["bl_map"]),
+                                                   ({"nomatch": "x"}, ["layer_air"])])
+def test_2d_layer_material_name(new_material, expected):
+    occ = pytest.importorskip("netgen.occ")
+    outer = occ.Circle((0,0), 1).Face()
+    outer.edges.name = "outer"
+    outer.faces.name = "air"
+    inner = occ.MoveTo(-0.3,-0.3).Rectangle(0.6,0.6).Face()
+    inner.edges.name = "inner"
+    inner.faces.name = "core"
+    geo = occ.OCCGeometry(occ.Glue([outer-inner, inner]), dim=2)
+    mesh = geo.GenerateMesh(maxh=0.3, boundary_layers=[BoundaryLayerParameters("outer", [0.05, 0.05], new_material, domain="air")])
+    used = sorted({el.index for el in mesh.Elements2D()})
+    assert [mesh.GetMaterial(i) for i in used] == ["air", "core"] + expected
