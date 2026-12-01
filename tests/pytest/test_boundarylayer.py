@@ -218,3 +218,16 @@ def test_2d_layer_geom2d_selects_by_name():
     assert 0 < n_inner < n_outer < n_both
     with pytest.raises(Exception, match="no boundary matches"):
         layer_els("nothing")
+
+def test_2d_layer_edges_on_no_geometry_edge():
+    occ = pytest.importorskip("netgen.occ")
+    rect = occ.MoveTo(0,0).Rectangle(2,1).Face()
+    rect.faces.name = "dom"
+    rect.edges.Min(occ.Y).name = "bottom"
+    geo = occ.OCCGeometry(rect, dim=2)
+    mesh = geo.GenerateMesh(maxh=0.25, boundary_layers=[BoundaryLayerParameters("bottom", [0.05], "bl", domain="dom")])
+    eds = {mesh.EdgeDescriptor(s.index).name: mesh.EdgeDescriptor(s.index).edgenr for s in mesh.Elements1D()}
+    assert eds["moved_bottom"] == -1
+    assert eds["bottom"] > 0
+    with pytest.raises(Exception, match="no mesh boundary"):
+        geo.GenerateMesh(maxh=0.25, boundary_layers=[BoundaryLayerParameters(99, [0.05], "bl", domain="dom")])

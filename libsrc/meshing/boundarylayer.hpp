@@ -53,6 +53,7 @@ struct BoundaryLayer2dInfo
   string new_material;   // applied in Finalize, empty -> "layer_<domain>"
 };
 
+// boundaries: edge descriptor indices, empty = all
 DLL_HEADER BoundaryLayer2dInfo InsertBoundaryLayer2d (Mesh& mesh, int domain, const Array<double>& thicknesses, bool should_make_new_domain = true, const Array<int>& boundaries = Array<int>{});
 
 DLL_HEADER Array<BoundaryLayer2dInfo> InsertBoundaryLayers2d (Mesh& mesh, const MeshingParameters& mp);

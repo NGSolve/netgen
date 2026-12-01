@@ -165,13 +165,11 @@ namespace netgen
 
     // int fd_old = mesh.GetNFD();
 
-    int max_edge_nr = -1;
+    int n_edge_descriptors = mesh.GetNED();
     int max_domain = -1;
 
     for(const auto& seg : line_segments)
     {
-      if(mesh.GetEdgeDescriptor(seg.GetIndex()).EdgeNr() > max_edge_nr)
-        max_edge_nr = mesh.GetEdgeDescriptor(seg.GetIndex()).EdgeNr();
       const auto & ed2 = mesh.GetEdgeDescriptor(seg.GetIndex());
       if(ed2.SurfNr(0) > max_domain)
          max_domain = ed2.SurfNr(0);
@@ -180,12 +178,9 @@ namespace netgen
     }
 
     int new_domain = max_domain+1;
-    // moved edges need numbers no geometry edge uses
-    int next_edge_nr = max_edge_nr+1;
-    if(auto geo = mesh.GetGeometry(); geo)
-      next_edge_nr = max2(next_edge_nr, int(geo->GetNEdges())+1);
 
-    BitArray active_boundaries(max_edge_nr+1);
+    // boundaries are edge descriptor indices
+    BitArray active_boundaries(n_edge_descriptors+1);
     TBitArray<SegmentIndex> active_segments(nseg);
     active_boundaries.Clear();
     active_segments.Clear();
@@ -193,14 +188,14 @@ namespace netgen
     if(boundaries.Size() == 0)
        active_boundaries.Set();
     else
-       for(auto edgenr : boundaries)
-          active_boundaries.SetBit(edgenr);
+       for(auto edi : boundaries)
+          active_boundaries.SetBit(edi);
 
     for(auto segi : Range(line_segments))
     {
        const auto seg = line_segments[segi];
        const auto & ed3 = mesh.GetEdgeDescriptor(seg.GetIndex());
-       if(active_boundaries.Test(mesh.GetEdgeDescriptor(seg.GetIndex()).EdgeNr()) && (ed3.SurfNr(0)==domain || ed3.SurfNr(1)==domain))
+       if(active_boundaries.Test(seg.GetIndex().Nr1()) && (ed3.SurfNr(0)==domain || ed3.SurfNr(1)==domain))
           active_segments.SetBit(segi);
     }
 
@@ -222,7 +217,7 @@ namespace netgen
         const auto& seg = line_segments[segi];
         const auto & ed4 = mesh.GetEdgeDescriptor(seg.GetIndex());
         if(ed4.SurfNr(0) != domain && ed4.SurfNr(1) != domain) continue;
-        if(!active_boundaries.Test(mesh.GetEdgeDescriptor(seg.GetIndex()).EdgeNr()))
+        if(!active_boundaries.Test(seg.GetIndex().Nr1()))
            continue;
         moved_segs.Append(segi);
       }
@@ -272,7 +267,7 @@ namespace netgen
 
            auto tn = t[0]*n[0] + t[1]*n[1] + t[2]*n[2];
            if(tn < 1e-8)
-              throw Exception("Boundary layer in 2d: boundary " + ToString(ed.EdgeNr())
+              throw Exception("Boundary layer in 2d: boundary '" + ed.GetName() + "'"
                               + " has no layer and does not lead into domain "
                               + ToString(domain) + " at the end of the layer");
 
@@ -678,7 +673,7 @@ namespace netgen
            auto v = mesh[next] - mesh[pi];
            double d = Dot(v, gv_dir);
            if((v - d*gv_dir).Length() > 1e-8 * max2(d, 1.0))
-              throw Exception("Boundary layer in 2d: boundary " + ToString(mesh.GetEdgeDescriptor(ed_idx).EdgeNr())
+              throw Exception("Boundary layer in 2d: boundary '" + mesh.GetEdgeDescriptor(ed_idx).GetName() + "'"
                               + " is not straight where the layer of domain " + ToString(domain)
                               + " ends on it");
 
@@ -777,7 +772,7 @@ namespace netgen
         if(edge_to_new_edge.find(seg.GetIndex().Nr1()) == edge_to_new_edge.end())
         {
           EdgeRegion ed;
-          ed.SetEdgeNr(next_edge_nr++);
+          ed.SetEdgeNr(-1);  // on no geometry edge
           auto & orig_ed = mesh.GetEdgeDescriptor(seg.GetIndex());
           // the moved segment separates the layer from the rest of the domain
           SetEdgeDomains(ed,
@@ -856,7 +851,7 @@ namespace netgen
      info.domain = domain;
      info.new_domain = new_domain;
      info.make_new_domain = should_make_new_domain;
-     info.n_edge_descriptors = max_edge_nr;
+     info.n_edge_descriptors = n_edge_descriptors;
      for(auto si : moved_segs)
         if(!info.moved_edge_descriptors.Contains(line_segments[si].GetIndex().Nr1()))
            info.moved_edge_descriptors.Append(line_segments[si].GetIndex().Nr1());
@@ -911,25 +906,32 @@ namespace netgen
            for(auto d : *get_if<std::vector<int>>(&blp.domain))
               domains.Append(d);
 
+        // edge descriptor indices; numbers given by the user are geometry edges
         Array<int> boundaries;
+        auto add_geo_edge = [&](int edgenr)
+        {
+           for(int i = 1; i <= mesh.GetNED(); i++)
+              if(mesh.GetEdgeDescriptor(i).EdgeNr() == edgenr)
+                 boundaries.Append(i);
+        };
         if(auto b = get_if<int>(&blp.boundary); b)
-           boundaries.Append(*b);
+           add_geo_edge(*b);
         else if(auto s = get_if<string>(&blp.boundary); s)
         {
            std::regex pattern(*s);
            for(int i = 1; i <= mesh.GetNED(); i++)
-           {
-              const auto & ed = mesh.GetEdgeDescriptor(i);
-              if(std::regex_match(ed.GetName(), pattern) && !boundaries.Contains(ed.EdgeNr()))
-                 boundaries.Append(ed.EdgeNr());
-           }
+              if(std::regex_match(mesh.GetEdgeDescriptor(i).GetName(), pattern))
+                 boundaries.Append(i);
            // empty means all boundaries
            if(boundaries.Size() == 0)
               throw Exception("Boundary layer in 2d: no boundary matches '" + *s + "'");
         }
         else
            for(auto b : *get_if<std::vector<int>>(&blp.boundary))
-              boundaries.Append(b);
+              add_geo_edge(b);
+        if(boundaries.Size() == 0 && !holds_alternative<string>(blp.boundary)
+           && !(holds_alternative<std::vector<int>>(blp.boundary) && get<std::vector<int>>(blp.boundary).empty()))
+           throw Exception("Boundary layer in 2d: no mesh boundary on the given geometry edge(s)");
 
         if(thicknesses.Size() == 0)
            throw Exception("Boundary layer in 2d: no thickness given");
@@ -949,7 +951,7 @@ namespace netgen
                  for(int i = 1; i <= mesh.GetNED() && new_material.empty(); i++)
                  {
                     const auto & ed = mesh.GetEdgeDescriptor(i);
-                    if((boundaries.Size() == 0 || boundaries.Contains(ed.EdgeNr()))
+                    if((boundaries.Size() == 0 || boundaries.Contains(i))
                        && std::regex_match(ed.GetName(), pattern))
                        new_material = matname;
                  }
