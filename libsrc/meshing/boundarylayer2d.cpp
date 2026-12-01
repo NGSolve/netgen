@@ -180,7 +180,10 @@ namespace netgen
     }
 
     int new_domain = max_domain+1;
+    // moved edges need numbers no geometry edge uses
     int next_edge_nr = max_edge_nr+1;
+    if(auto geo = mesh.GetGeometry(); geo)
+      next_edge_nr = max2(next_edge_nr, int(geo->GetNEdges())+1);
 
     BitArray active_boundaries(max_edge_nr+1);
     TBitArray<SegmentIndex> active_segments(nseg);
