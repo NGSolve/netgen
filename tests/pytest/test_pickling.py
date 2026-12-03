@@ -1,5 +1,16 @@
 
 import pickle, numpy
+import pytest
+from pyngcore import Flags
+
+
+@pytest.mark.parametrize("values", [{}, {"order": 3, "solver": "direct", "enabled": True}],
+                         ids=["empty", "nonempty"])
+def test_pickle_flags(values):
+    restored = pickle.loads(pickle.dumps(Flags(values)))
+    assert isinstance(restored, Flags)
+    assert restored.ToDict() == values
+
 
 def test_pickle_csg():
     import netgen.csg as csg

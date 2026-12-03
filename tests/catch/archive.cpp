@@ -311,6 +311,19 @@ void testOptional(Archive& in, Archive& out)
     }
   }
 
+template <typename T>
+void testVector(Archive& in, Archive& out, const vector<T>& values)
+{
+  out << vector<T>{} << values;
+  out.FlushBuffer();
+
+  auto restored = values;
+  in & restored;
+  CHECK(restored.empty());
+  in & restored;
+  CHECK(restored == values);
+}
+
 void testArchive(Archive& in, Archive& out)
 {
   SECTION("Empty String")
@@ -385,6 +398,18 @@ void testArchive(Archive& in, Archive& out)
     {
       testOptional(in, out);
     }
+  SECTION("vector<int>")
+    {
+      testVector(in, out, vector<int>{1, -2, 3});
+    }
+  SECTION("vector<string>")
+    {
+      testVector(in, out, vector<string>{"first", "second"});
+    }
+  SECTION("vector<bool>")
+    {
+      testVector(in, out, vector<bool>{true, false, true});
+    }
 }
 
 TEST_CASE("BinaryArchive")
@@ -401,6 +426,32 @@ TEST_CASE("TextArchive")
   TextOutArchive out(stream);
   TextInArchive in(stream);
   testArchive(in, out);
+}
+
+TEST_CASE("EmptyVectorArchive")
+{
+  SECTION("Memory archive")
+    {
+      MemoryOutArchive out, expected;
+      out << vector<byte>{} << 42;
+      expected << size_t(0) << 42;
+      const auto& bytes = expected.Data();
+      CHECK(out.Data() == bytes);
+
+      MemoryInArchive in(bytes.data(), bytes.size());
+      vector<byte> restored;
+      int next = 0;
+      in & restored & next;
+      CHECK(restored.empty());
+      CHECK(next == 42);
+    }
+  SECTION("Hash archive")
+    {
+      HashArchive out, expected;
+      out << vector<byte>{} << 42;
+      expected << size_t(0) << 42;
+      CHECK(out.GetHash() == expected.GetHash());
+    }
 }
 
 
