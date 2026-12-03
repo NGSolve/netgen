@@ -364,7 +364,8 @@ namespace ngcore
             }
           v.resize(size);
         }
-      Do(&v[0], size);
+      if (size > 0)
+        Do(v.data(), size);
       return (*this);
     }
  
