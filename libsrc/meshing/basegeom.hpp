@@ -25,6 +25,7 @@ namespace netgen
     optional<Vec<4>> col;
     double maxh = 1e99;
     double hpref = 0;  // number of hp refinement levels (will be multiplied by factor later)
+    optional<string> hpref_into; // 2d edges: refine only into domains matching this regex
     int layer = 1;
     optional<bool> quad_dominated;
     optional<Array<double>> partition;
@@ -33,6 +34,7 @@ namespace netgen
       if (!name && prop2.name) name = prop2.name;
       if (!col && prop2.col) col = prop2.col;
       if (!partition && prop2.partition) partition = prop2.partition;
+      if (!hpref_into && prop2.hpref_into) hpref_into = prop2.hpref_into;
       maxh = min2(maxh, prop2.maxh);
       hpref = max2(hpref, prop2.hpref);
       if(!quad_dominated.has_value()) quad_dominated = prop2.quad_dominated;
@@ -307,6 +309,15 @@ namespace netgen
     virtual void Analyse(Mesh& mesh,
                          const MeshingParameters& mparam) const;
     virtual void FindEdges(Mesh& mesh, const MeshingParameters& mparam) const;
+
+    // hp refinement levels per vertex and per side of edges (left = domin,
+    // 2d only), vertices where refined edges end or meet other boundaries
+    // marked automatically so that the refined mesh stays conforming
+    struct HPRefMarks
+    {
+      Array<double> vertex, edge_left, edge_right;
+    };
+    HPRefMarks ComputeHPRefinement() const;
     virtual void MeshSurface(Mesh& mesh, const MeshingParameters& mparam) const;
     virtual bool MeshFace(Mesh& mesh, const MeshingParameters& mparam,
                      int nr, FlatArray<int, PointIndex> glob2loc) const;

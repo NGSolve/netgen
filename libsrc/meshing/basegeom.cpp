@@ -2,6 +2,7 @@
 
 #include <mystdlib.h>
 #include "meshing.hpp"
+#include <regex>
 #include "boundarylayer.hpp"
 #include <core/register_archive.hpp>
 
@@ -36,6 +37,100 @@ namespace netgen
       ar & name & col & maxh & hpref & layer;
       if(ar.GetVersion("netgen") > "v6.2.2506-14")
           ar & partition & quad_dominated;
+      if(ar.GetVersion("netgen") > "v6.2.2608-127")
+          ar & hpref_into;
+  }
+
+  NetgenGeometry::HPRefMarks NetgenGeometry :: ComputeHPRefinement() const
+  {
+    HPRefMarks marks;
+    marks.vertex.SetSize(vertices.Size());
+    marks.edge_left.SetSize(edges.Size());
+    marks.edge_right.SetSize(edges.Size());
+    for (auto i : Range(vertices))
+      marks.vertex[i] = vertices[i]->properties.hpref;
+
+    auto into = [&] (const GeometryEdge & e, int dom) -> double
+    {
+      double h = e.properties.hpref;
+      if (h == 0 || !e.properties.hpref_into || dimension != 2)
+        return h;
+      if (dom < 0 || dom >= faces.Size())
+        return 0;
+      return std::regex_match(faces[dom]->properties.GetName(),
+                              std::regex(*e.properties.hpref_into)) ? h : 0;
+    };
+    for (auto i : Range(edges))
+      {
+        marks.edge_left[i] = into(*edges[i], edges[i]->domin);
+        marks.edge_right[i] = into(*edges[i], edges[i]->domout);
+      }
+
+    // identified edges are refined alike, into their own domains
+    for (auto i : Range(edges))
+      for (auto & ident : edges[i]->identifications)
+        for (auto other : { ident.from, ident.to })
+          {
+            auto j = other->nr;
+            if (j == i || j < 0 || j >= edges.Size()) continue;
+            double h = max(marks.edge_left[j], marks.edge_right[j]);
+            if (h == 0 || max(marks.edge_left[i], marks.edge_right[i]) > 0) continue;
+            if (edges[i]->domin >= 0) marks.edge_left[i] = h;
+            if (edges[i]->domout >= 0) marks.edge_right[i] = h;
+          }
+
+    if (dimension != 2)
+      return marks;
+
+    // a vertex needs a point singularity where a domain refined at it meets a
+    // meshed domain that is not, except inside a smooth layer: two edges
+    // between the same domains, refined into the same of them
+    Array<ArrayMem<int, 4>> at(vertices.Size());
+    for (auto i : Range(edges))
+      {
+        at[edges[i]->GetStartVertex().nr].Append(i);
+        if (&edges[i]->GetEndVertex() != &edges[i]->GetStartVertex())
+          at[edges[i]->GetEndVertex().nr].Append(i);
+      }
+    auto refined_into = [&] (int e, int dom)
+    {
+      return (edges[e]->domin == dom && marks.edge_left[e] > 0)
+        || (edges[e]->domout == dom && marks.edge_right[e] > 0);
+    };
+    auto same_layer = [&] (int e1, int e2)
+    {
+      auto d1 = minmax(edges[e1]->domin, edges[e1]->domout);
+      auto d2 = minmax(edges[e2]->domin, edges[e2]->domout);
+      return d1 == d2 && refined_into(e1, d1.first) == refined_into(e2, d1.first)
+        && refined_into(e1, d1.second) == refined_into(e2, d1.second);
+    };
+    for (auto v : Range(vertices))
+      {
+        double h = 0;
+        ArrayMem<int, 8> doms, refined;
+        for (auto e : at[v])
+          {
+            h = max(h, max(marks.edge_left[e], marks.edge_right[e]));
+            for (auto d : { edges[e]->domin, edges[e]->domout })
+              if (d >= 0)
+                {
+                  if (!doms.Contains(d)) doms.Append(d);
+                  if (refined_into(e, d) && !refined.Contains(d)) refined.Append(d);
+                }
+          }
+        if (h == 0 || refined.Size() == doms.Size()
+            || (at[v].Size() == 2 && same_layer(at[v][0], at[v][1])))
+          continue;
+        marks.vertex[v] = max(marks.vertex[v], h);
+      }
+
+    // identified vertices alike
+    for (auto v : Range(vertices))
+      for (auto & ident : vertices[v]->identifications)
+        for (auto other : { ident.from, ident.to })
+          if (other->nr >= 0 && other->nr < vertices.Size())
+            marks.vertex[v] = max(marks.vertex[v], marks.vertex[other->nr]);
+    return marks;
   }
 
   GeometryRegisterArray& GeometryRegister()
@@ -598,6 +693,7 @@ namespace netgen
     PointTree tree( bounding_box );
 
     auto & identifications = mesh.GetIdentifications();
+    auto hpmarks = ComputeHPRefinement();
 
     Array<PointIndex> vert2meshpt(vertices.Size());
     vert2meshpt = PointIndex::INVALID;
@@ -606,7 +702,7 @@ namespace netgen
       {
         auto pi = mesh.AddPoint(vert->GetPoint(), vert->properties.layer);
         vert2meshpt[vert->nr] = pi;
-        mesh[pi].Singularity(vert->properties.hpref);
+        mesh[pi].Singularity(hpmarks.vertex[vert->nr]);
         mesh[pi].SetType(FIXEDPOINT);
         
         Element0d el(pi, VertexRegionIndex::FromNr1(pi.Nr1()));
@@ -755,8 +851,8 @@ namespace netgen
         EdgeRegion ed;
         ed.SetEdgeNr(edgenr+1);
         ed.SetName(edge->properties.GetName());
-        ed.SetSingEdgeLeft(edge->properties.hpref);
-        ed.SetSingEdgeRight(edge->properties.hpref);
+        ed.SetSingEdgeLeft(hpmarks.edge_left[edgenr]);
+        ed.SetSingEdgeRight(hpmarks.edge_right[edgenr]);
 
         // Populate surfnr/domin/domout from the faces array so that
         // RebuildFDIndices() can reconstruct the index after load.
