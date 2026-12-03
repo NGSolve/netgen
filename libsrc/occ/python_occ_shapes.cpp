@@ -994,6 +994,19 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
                     for(auto & s : GetHighestDimShapes(self))
                       OCCGeometry::GetProperties(s).hpref = val;
                   }, "number of refinement levels for geometric refinement")
+
+    .def_property("hpref_into",
+                  [](const TopoDS_Shape& self) -> optional<string>
+                  {
+                    CheckValidPropertyType(self);
+                    auto props = OCCGeometry::FindProperties(self);
+                    return props ? props->hpref_into : nullopt;
+                  },
+                  [](TopoDS_Shape& self, optional<string> val)
+                  {
+                    for(auto & s : GetHighestDimShapes(self))
+                      OCCGeometry::GetProperties(s).hpref_into = val;
+                  }, "2d: regex of the domain names hpref refines into, None: all sides")
     
     .def_property("col", [](const TopoDS_Shape & self) -> py::object {
       CheckValidPropertyType(self);
@@ -2072,6 +2085,15 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
         for(auto& shape : shapes)
           OCCGeometry::GetProperties(shape).hpref = hpref;
       }, "set hpref for all elements of list")
+    .def_property("hpref_into", [](ListOfShapes& shapes)
+    {
+      throw Exception("Cannot get property of ListOfShapes, get the property from individual shapes!");
+    },
+      [](ListOfShapes& shapes, optional<string> into)
+      {
+        for(auto& shape : shapes)
+          OCCGeometry::GetProperties(shape).hpref_into = into;
+      }, "set hpref_into for all elements of list")
     .def_property("quad_dominated", [](ListOfShapes& shapes)
                   {
                     throw Exception("Cannot get property of ListOfShapes, get the property from individual shapes!");
