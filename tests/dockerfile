@@ -33,4 +33,4 @@ RUN apt-get update && apt-get -y install \
         tcl-dev \
         tk-dev
 
-RUN python3 -m pip install --break-system-packages pytest pytest-mpi pytest-check pybind11-stubgen
+RUN python3 -m pip install --break-system-packages pytest pytest-mpi pytest-check pybind11-stubgen uv

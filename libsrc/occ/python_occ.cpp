@@ -81,6 +81,20 @@ DLL_HEADER void ExportNgOCC(py::module &m)
 {
   m.attr("occ_version") = OCC_VERSION_COMPLETE;
 
+  // release OCC shapes before static destruction, OCCT singletons (e.g. the thread pool)
+  // are destroyed before the netgen globals
+  py::module::import("atexit").attr("register")(py::cpp_function([] ()
+    {
+      if (dynamic_pointer_cast<OCCGeometry>(ng_geometry))
+        ng_geometry = nullptr;
+      // kept by GenerateMesh if meshing failed
+      if (netgen::mesh && dynamic_pointer_cast<OCCGeometry>(netgen::mesh->GetGeometry()))
+        netgen::mesh = nullptr;
+      std::lock_guard<std::mutex> guard(OCCGeometry::global_shape_mutex);
+      OCCGeometry::global_shape_properties.clear();
+      OCCGeometry::global_identifications.clear();
+    }));
+
   // suppress info messages from occ (like statistics on Transfer)
   Message_Gravity aGravity = Message_Alarm;
 #if NETGEN_OCC_VERSION_AT_LEAST(8, 0)

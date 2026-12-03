@@ -132,6 +132,11 @@ def main():
         action="store_true",
         help="Install build-system.requires from pyproject.toml (for builds without isolation)",
     )
+    parser.add_argument(
+        "--print-occt-requirements",
+        action="store_true",
+        help="Print the pinned netgen-occt and netgen-occt-devel requirements",
+    )
     parser.add_argument("--dir", type=str, default=".", help="CWD to run git commands")
     parser.add_argument(
         "--package",
@@ -148,6 +153,9 @@ def main():
         print(get_version(args.dir))
     elif args.install_build_requires:
         check_call([sys.executable, "-m", "pip", "install", "-U", *get_build_requires()])
+    elif args.print_occt_requirements:
+        occt = get_occt_requirement()
+        print(occt, occt.replace("netgen-occt", "netgen-occt-devel", 1))
     elif args.check_pip:
         version = get_version(args.dir)
         if is_package_available(args.package, version):

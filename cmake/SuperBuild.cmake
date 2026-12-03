@@ -41,10 +41,19 @@ endif()
 
 set (NETGEN_CMAKE_PREFIX_PATH ${CMAKE_PREFIX_PATH} )
 
+# value of a variable to be passed to a subproject
+macro(get_subproject_value varname)
+  string(REPLACE ";" "|" varvalue "${${varname}}" )
+  if(WIN32)
+    # native paths, backslashes are escape characters in the generated ExternalProject scripts
+    string(REPLACE "\\" "/" varvalue "${varvalue}" )
+  endif()
+endmacro()
+
 macro(set_vars VAR_OUT)
   foreach(varname ${ARGN})
     if(NOT "${${varname}}" STREQUAL "")
-      string(REPLACE ";" "|" varvalue "${${varname}}" )
+      get_subproject_value(${varname})
       set(${VAR_OUT} "${${VAR_OUT}};-D${varname}=${varvalue}" CACHE INTERNAL "")
     endif()
   endforeach()
@@ -89,8 +98,8 @@ if(BUILD_OCC)
   set(OCC_DIR ${CMAKE_CURRENT_BINARY_DIR}/dependencies/occ)
 
   ExternalProject_Add(project_occ
-    URL https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V8_0_1.zip
-    URL_MD5 5b0b171d7028cf73bd9369997091347a
+    URL https://github.com/NGSolve/OCCT/archive/f5f2b6ab7976064dfc54fcfcc50e61a9b0bde460.zip
+    URL_MD5 e118569fa6e328e99f34b490f76ff700
     DOWNLOAD_DIR ${CMAKE_CURRENT_SOURCE_DIR}/external_dependencies
     ${SUBPROJECT_ARGS}
     CMAKE_ARGS
@@ -275,6 +284,7 @@ set_vars( NETGEN_CMAKE_ARGS
   BUILD_FOR_CONDA
   NG_COMPILE_FLAGS
   OpenCascade_ROOT
+  OpenCascade_DIR
   ZLIB_INCLUDE_DIRS
   ZLIB_LIBRARIES
   ZLIB_LIBRARY_RELEASE
@@ -300,7 +310,7 @@ foreach(CACHE_VAR ${CACHE_VARS})
   get_property(CACHE_VAR_HELPSTRING CACHE ${CACHE_VAR} PROPERTY HELPSTRING)
   if(CACHE_VAR_HELPSTRING STREQUAL "No help, variable specified on the command line." AND NOT CACHE_VAR STREQUAL "CMAKE_OSX_ARCHITECTURES")
     get_property(CACHE_VAR_TYPE CACHE ${CACHE_VAR} PROPERTY TYPE)
-    string(REPLACE ";" "|" varvalue "${${CACHE_VAR}}" )
+    get_subproject_value(${CACHE_VAR})
     set(NETGEN_CMAKE_ARGS ${NETGEN_CMAKE_ARGS};-D${CACHE_VAR}:${CACHE_VAR_TYPE}=${varvalue} CACHE INTERNAL "")
   endif()
 endforeach()
@@ -312,7 +322,8 @@ else()
 endif()
 
 
-string(REPLACE ";" "|" NETGEN_CMAKE_PREFIX_PATH_ALT_SEP "${NETGEN_CMAKE_PREFIX_PATH}")
+get_subproject_value(NETGEN_CMAKE_PREFIX_PATH)
+set(NETGEN_CMAKE_PREFIX_PATH_ALT_SEP "${varvalue}")
 ExternalProject_Add (netgen
   ${SUBPROJECT_ARGS}
   DEPENDS ${NETGEN_DEPENDENCIES}
