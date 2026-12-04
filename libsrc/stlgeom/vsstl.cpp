@@ -1216,12 +1216,11 @@ void VisualSceneSTLMeshing :: MouseDblClick (int px, int py)
 #include <../general/ngpython.hpp>
 #include <core/ngcore_api.hpp>
 
-NGCORE_API_EXPORT void ExportSTLVis(py::module &m)
+NGCORE_API_EXPORT void ExportSTLVis(py::module_ &m)
 {
         using namespace netgen;
 
-        py::class_<VisualSceneSTLGeometry, shared_ptr<VisualSceneSTLGeometry>>
-                (m, "VisualSceneSTLGeometry")
+        py::class_<VisualSceneSTLGeometry>(m, "VisualSceneSTLGeometry")
                 .def("Draw", &VisualSceneSTLGeometry::DrawScene)
                 ;
 
@@ -1237,7 +1236,7 @@ NGCORE_API_EXPORT void ExportSTLVis(py::module &m)
         });
 }
 
-PYBIND11_MODULE(libstlvis, m) {
+NB_MODULE(libstlvis, m) {
   ExportSTLVis(m);
 }
 #endif

@@ -9,7 +9,6 @@
 #include "ngcore_api.hpp"
 
 #ifdef NG_PYTHON
-#include "pybind11/pytypes.h"
 #include "python_ngcore.hpp"
 
 #define MPI4PY_LIMITED_API 1

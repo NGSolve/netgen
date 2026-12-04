@@ -3368,7 +3368,7 @@ namespace netgen
 #include <../general/ngpython.hpp>
 #include "../include/nginterface.h"
 
-NGGUI_API void ExportMeshVis(py::module &m)
+NGGUI_API void ExportMeshVis(py::module_ &m)
 {
   using namespace netgen;
   vispar.drawcolorbar = true;
@@ -3380,8 +3380,7 @@ NGGUI_API void ExportMeshVis(py::module &m)
   vispar.drawtets = true;
   vispar.drawprisms = true;
   vispar.drawoutline = true;
-  py::class_<VisualSceneMesh, shared_ptr<VisualSceneMesh>>
-    (m, "VisualSceneMesh")
+  py::class_<VisualSceneMesh>(m, "VisualSceneMesh")
     .def("Draw", &VisualSceneMesh::DrawScene)
     ;
 

@@ -72,18 +72,18 @@ static std::string OccExceptionString(const Standard_Failure& e)
 #endif
 }
 
-DLL_HEADER void ExportNgOCCBasic(py::module &m);
-DLL_HEADER void ExportNgOCCShapes(py::module &m);
+DLL_HEADER void ExportNgOCCBasic(py::module_ &m);
+DLL_HEADER void ExportNgOCCShapes(py::module_ &m);
 
 
 
-DLL_HEADER void ExportNgOCC(py::module &m) 
+DLL_HEADER void ExportNgOCC(py::module_ &m) 
 {
   m.attr("occ_version") = OCC_VERSION_COMPLETE;
 
   // release OCC shapes before static destruction, OCCT singletons (e.g. the thread pool)
   // are destroyed before the netgen globals
-  py::module::import("atexit").attr("register")(py::cpp_function([] ()
+  py::module_::import_("atexit").attr("register")(py::cpp_function([] ()
     {
       if (dynamic_pointer_cast<OCCGeometry>(ng_geometry))
         ng_geometry = nullptr;
@@ -111,32 +111,28 @@ DLL_HEADER void ExportNgOCC(py::module &m)
   ExportNgOCCBasic(m);
   ExportNgOCCShapes(m);
 
-  static py::exception<Standard_Failure> exc(m, "OCCException");
-  py::register_exception_translator([](std::exception_ptr p)
+  // type only: older OCC Standard_Failure has no what(), translated to RuntimeError below
+  string exc_name = py::cast<string>(m.attr("__name__")) + ".OCCException";
+  m.attr("OCCException") = py::steal(PyErr_NewException(exc_name.c_str(), PyExc_Exception, nullptr));
+  py::register_exception_translator([](const std::exception_ptr & p, void *)
   {
     try {
       if(p) std::rethrow_exception(p);
     } catch (const Standard_Failure& e) {
-#if (PYBIND11_VERSION_MAJOR == 2 && PYBIND11_VERSION_MINOR < 12)
-      exc(OccExceptionString(e).c_str());
-#else
-      py::set_error(PyExc_RuntimeError, OccExceptionString(e).c_str());
-#endif
+      PyErr_SetString(PyExc_RuntimeError, OccExceptionString(e).c_str());
     }
   });
   
-  py::class_<OCCAssemblyNode, shared_ptr<OCCAssemblyNode>>
-    (m, "OCCAssemblyNode",
-     "A node of the STEP/IGES product structure: a named sub-assembly (with "
+  py::class_<OCCAssemblyNode>(m, "OCCAssemblyNode", "A node of the STEP/IGES product structure: a named sub-assembly (with "
      "children) or a leaf part (with a `shape` placed in global coordinates).")
-    .def_readonly("name", &OCCAssemblyNode::name)
-    .def_readonly("is_assembly", &OCCAssemblyNode::is_assembly)
-    .def_property_readonly("shape", [](shared_ptr<OCCAssemblyNode> n) -> py::object
+    .def_ro("name", &OCCAssemblyNode::name)
+    .def_ro("is_assembly", &OCCAssemblyNode::is_assembly)
+    .def_prop_ro("shape", [](shared_ptr<OCCAssemblyNode> n) -> py::object
                            {
                              if(n->shape.IsNull()) return py::none();
                              return py::cast(n->shape);
                            })
-    .def_property_readonly("children", [](shared_ptr<OCCAssemblyNode> n)
+    .def_prop_ro("children", [](shared_ptr<OCCAssemblyNode> n)
                            {
                              py::list out;
                              for(auto & c : n->children) out.append(c);
@@ -144,12 +140,12 @@ DLL_HEADER void ExportNgOCC(py::module &m)
                            })
     ;
 
-  py::class_<OCCGeometry, shared_ptr<OCCGeometry>, NetgenGeometry> (m, "OCCGeometry", R"raw_string(Use LoadOCCGeometry to load the geometry from a *.step file.)raw_string")
+  py::class_<OCCGeometry, NetgenGeometry>(m, "OCCGeometry", R"raw_string(Use LoadOCCGeometry to load the geometry from a *.step file.)raw_string")
     /*
-    .def(py::init<const TopoDS_Shape&>(), py::arg("shape"),
+    .def(InitShared<OCCGeometry, const TopoDS_Shape&>(), py::arg("shape"),
          "Create Netgen OCCGeometry from existing TopoDS_Shape")
     */
-    .def(py::init([] (const TopoDS_Shape& shape, int occdim, bool copy)
+    .def(py::new_([] (const TopoDS_Shape& shape, int occdim, bool copy)
                   {
                     auto geo = make_shared<OCCGeometry> (shape, occdim, copy);
                     // ng_geometry = geo;
@@ -160,7 +156,7 @@ DLL_HEADER void ExportNgOCC(py::module &m)
                   }), py::arg("shape"), py::arg("dim")=3, py::arg("copy")=false,
          "Create Netgen OCCGeometry from existing TopoDS_Shape")
     
-    .def(py::init([] (const std::vector<TopoDS_Shape> shapes)
+    .def(py::new_([] (const std::vector<TopoDS_Shape> shapes)
                   {
                     BOPAlgo_Builder builder;
                     for (auto & s : shapes)
@@ -176,7 +172,7 @@ DLL_HEADER void ExportNgOCC(py::module &m)
                   }), py::arg("shape"),
          "Create Netgen OCCGeometry from existing TopoDS_Shape")
     
-    .def(py::init([] (const string& filename, int dim)
+    .def(py::new_([] (const string& filename, int dim)
                   {
                     shared_ptr<OCCGeometry> geo;
                     if(EndsWith(filename, ".step") || EndsWith(filename, ".stp"))
@@ -216,28 +212,28 @@ DLL_HEADER void ExportNgOCC(py::module &m)
     {
       ng_geometry = geo;
     })
-    .def_property_readonly("solids", [](shared_ptr<OCCGeometry> geo)
+    .def_prop_ro("solids", [](shared_ptr<OCCGeometry> geo)
          {
            ListOfShapes solids;
            for (int i = 1; i <= geo->somap.Extent(); i++)
              solids.push_back(geo->somap(i));
            return solids;
          }, "Get solids in order that they will be in the mesh")
-    .def_property_readonly("faces", [](shared_ptr<OCCGeometry> geo)
+    .def_prop_ro("faces", [](shared_ptr<OCCGeometry> geo)
          {
            ListOfShapes faces;
            for (int i = 1; i <= geo->fmap.Extent(); i++)
              faces.push_back(geo->fmap(i));
            return faces;
          }, "Get faces in order that they will be in the mesh")
-    .def_property_readonly("edges", [](shared_ptr<OCCGeometry> geo)
+    .def_prop_ro("edges", [](shared_ptr<OCCGeometry> geo)
          {
            ListOfShapes edges;
            for (int i = 1; i <= geo->emap.Extent(); i++)
              edges.push_back(geo->emap(i));
            return edges;
          }, "Get edges in order that they will be in the mesh")
-    .def_property_readonly("vertices", [](shared_ptr<OCCGeometry> geo)
+    .def_prop_ro("vertices", [](shared_ptr<OCCGeometry> geo)
          {
            ListOfShapes vertices;
            for (int i = 1; i <= geo->vmap.Extent(); i++)
@@ -452,9 +448,9 @@ DLL_HEADER void ExportNgOCC(py::module &m)
                              }
                            return mesh;
                          }, py::arg("mp") = nullptr, py::arg("comm")=NgMPI_Comm{},
-         py::arg("mesh")=nullptr,
+         py::arg("mesh")=nullptr, py::arg("kwargs"),
          (meshingparameter_description + occparameter_description).c_str())
-    .def_property_readonly("shape", [](const OCCGeometry & self) { return self.GetShape(); })
+    .def_prop_ro("shape", [](const OCCGeometry & self) { return self.GetShape(); })
     .def("GetAssemblyTree", [](shared_ptr<OCCGeometry> geo) -> py::object
          {
            if(!geo->assembly_tree) return py::none();
@@ -532,7 +528,7 @@ DLL_HEADER void ExportNgOCC(py::module &m)
         
 }
 
-PYBIND11_MODULE(libNgOCC, m) {
+NB_MODULE(libNgOCC, m) {
   ExportNgOCC(m);
 }
 

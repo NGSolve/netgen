@@ -75,7 +75,7 @@ push_github:
         $base = & (Join-Path $env:VIRTUAL_ENV "Scripts\python.exe") -c "import sys; print(sys.base_prefix)"
         Copy-Item -Path (Join-Path $base "python3*.dll") -Destination (Join-Path $env:VIRTUAL_ENV "Scripts")
         $occt = (& C:\python314\python.exe (Join-Path $env:CI_PROJECT_DIR "tests\utils.py") --print-occt-requirements).Split(" ")
-        uv pip install ninja cmake numpy pytest pytest-check @occt
+        uv pip install ninja cmake numpy pytest pytest-check nanobind==3.1.0 @occt
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
         Write-Output $env:PATH
@@ -102,9 +102,6 @@ push_github:
 .build_windows:
   script:
     - |
-        git submodule update --init --recursive
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
         New-Item -ItemType Directory -Force -Path $env:NETGEN_BUILD_DIR | Out-Null
         Set-Location $env:NETGEN_BUILD_DIR
 
@@ -168,7 +165,7 @@ generate_results:
       fi
     - uv venv --clear --python $PYTHON $CI_PROJECT_DIR/.venv
     - source $CI_PROJECT_DIR/.venv/bin/activate
-    - uv pip install cmake numpy pytest pytest-check `$PYTHON tests/utils.py --print-occt-requirements`
+    - uv pip install cmake numpy pytest pytest-check nanobind==3.1.0 `$PYTHON tests/utils.py --print-occt-requirements`
 
 ############################################
 # Ubuntu/Linux
@@ -216,7 +213,6 @@ linux_mpi:
   stage: build
   needs: ["build_image"]
   script:
-    - git submodule update --init --recursive
     - mkdir -p build/netgen
     - cd build/netgen
     - >-
@@ -309,7 +305,6 @@ test_build_ngsolve:
 mac:
   extends: .template_mac
   script:
-    - git submodule update --init --recursive
     - mkdir -p $BUILD_DIR
     - cd $BUILD_DIR
     - >-
@@ -351,7 +346,7 @@ pip_windows:
     - windows
   when: manual
   script:
-    # cibuildwheel builds all supported CPython versions (see pyproject.toml)
+    # one stable ABI wheel for CPython >= 3.12
     - .\tests\build_pip.ps1
 
 pip_macos:
@@ -363,5 +358,5 @@ pip_macos:
     - m1
   when: manual
   script:
-    # cibuildwheel builds all supported CPython versions (see pyproject.toml)
+    # cibuildwheel builds one stable ABI wheel and tests it with all supported CPython versions (see pyproject.toml)
     - ./tests/build_pip_mac.sh

@@ -19,10 +19,10 @@
 
 using namespace netgen;
 
-DLL_HEADER void ExportNgOCCBasic(py::module &m) 
+DLL_HEADER void ExportNgOCCBasic(py::module_ &m) 
 {
   py::class_<gp_Pnt>(m, "gp_Pnt", "3d OCC point")
-    .def(py::init([] (py::tuple pnt)
+    .def(py::new_([] (py::tuple pnt)
                   {
                     if (py::len(pnt) != 3)
                       throw std::length_error("need 3-tuple to create gp_Pnt");
@@ -31,12 +31,12 @@ DLL_HEADER void ExportNgOCCBasic(py::module &m)
                                   py::cast<double>(pnt[1]),
                                   py::cast<double>(pnt[2]));
                   }))
-    .def(py::init([] (double x, double y, double z) {
+    .def(py::new_([] (double x, double y, double z) {
           return gp_Pnt(x, y, z);
         }), py::arg("x"), py::arg("y"), py::arg("z"))
-    .def_property("x", [](gp_Pnt&p) { return p.X(); }, [](gp_Pnt&p,double x) { p.SetX(x); })
-    .def_property("y", [](gp_Pnt&p) { return p.Y(); }, [](gp_Pnt&p,double y) { p.SetY(y); })
-    .def_property("z", [](gp_Pnt&p) { return p.Z(); }, [](gp_Pnt&p,double z) { p.SetZ(z); })
+    .def_prop_rw("x", [](gp_Pnt&p) { return p.X(); }, [](gp_Pnt&p,double x) { p.SetX(x); })
+    .def_prop_rw("y", [](gp_Pnt&p) { return p.Y(); }, [](gp_Pnt&p,double y) { p.SetY(y); })
+    .def_prop_rw("z", [](gp_Pnt&p) { return p.Z(); }, [](gp_Pnt&p,double z) { p.SetZ(z); })
     .def("__str__", [] (const gp_Pnt & p) {
         stringstream str;
         str << "(" << p.X() << ", " << p.Y() << ", " << p.Z() << ")";
@@ -64,19 +64,19 @@ DLL_HEADER void ExportNgOCCBasic(py::module &m)
     ;
   
   py::class_<gp_Vec>(m, "gp_Vec", "3d OCC vector")
-    .def(py::init([] (py::tuple vec)
+    .def(py::new_([] (py::tuple vec)
                   {
                     return gp_Vec(py::cast<double>(vec[0]),
                                   py::cast<double>(vec[1]),
                                   py::cast<double>(vec[2]));
                   }))
-    .def(py::init([] (double x, double y, double z) {
+    .def(py::new_([] (double x, double y, double z) {
           return gp_Vec(x, y, z);
         }), py::arg("x"), py::arg("y"), py::arg("z"))
-    .def(py::init([](gp_Dir d) { return gp_Vec(d); }))
-    .def_property("x", [](gp_Vec&p) { return p.X(); }, [](gp_Vec&p,double x) { p.SetX(x); })
-    .def_property("y", [](gp_Vec&p) { return p.Y(); }, [](gp_Vec&p,double y) { p.SetY(y); })
-    .def_property("z", [](gp_Vec&p) { return p.Z(); }, [](gp_Vec&p,double z) { p.SetZ(z); })
+    .def(py::new_([](gp_Dir d) { return gp_Vec(d); }))
+    .def_prop_rw("x", [](gp_Vec&p) { return p.X(); }, [](gp_Vec&p,double x) { p.SetX(x); })
+    .def_prop_rw("y", [](gp_Vec&p) { return p.Y(); }, [](gp_Vec&p,double y) { p.SetY(y); })
+    .def_prop_rw("z", [](gp_Vec&p) { return p.Z(); }, [](gp_Vec&p,double z) { p.SetZ(z); })
     .def("Norm", [](const gp_Vec& v)
     { return v.Magnitude(); })
     .def("__str__", [] (const gp_Vec & p) {
@@ -117,16 +117,16 @@ DLL_HEADER void ExportNgOCCBasic(py::module &m)
     ;
 
   py::class_<gp_Dir>(m, "gp_Dir", "3d OCC direction")
-    .def(py::init([] (py::tuple dir)
+    .def(py::new_([] (py::tuple dir)
                   {
                     return gp_Dir(py::cast<double>(dir[0]),
                                   py::cast<double>(dir[1]),
                                   py::cast<double>(dir[2]));
                   }))
-    .def(py::init([] (double x, double y, double z) {
+    .def(py::new_([] (double x, double y, double z) {
           return gp_Dir(x, y, z);
         }), py::arg("x"), py::arg("y"), py::arg("z"))
-    .def(py::init<gp_Vec>())
+    .def(InitValue<gp_Dir, gp_Vec>())
     .def("__str__", [] (const gp_Dir & p) {
         stringstream str;
         str << "(" << p.X() << ", " << p.Y() << ", " << p.Z() << ")";
@@ -151,41 +151,41 @@ DLL_HEADER void ExportNgOCCBasic(py::module &m)
     ;
   
   py::class_<gp_Ax1>(m, "Axis", "an OCC axis in 3d") 
-    .def(py::init([](gp_Pnt p, gp_Dir d) {
+    .def(py::new_([](gp_Pnt p, gp_Dir d) {
           return gp_Ax1(p,d);
         }), py::arg("p"), py::arg("d"))
     ;
   py::class_<gp_Ax2>(m, "gp_Ax2")
-    .def(py::init([](gp_Pnt p, gp_Dir d) {
+    .def(py::new_([](gp_Pnt p, gp_Dir d) {
           return gp_Ax2(p,d);
         }))
-    .def(py::init([](const gp_Ax3 & ax3) {
+    .def(py::new_([](const gp_Ax3 & ax3) {
           return gp_Ax2(ax3.Ax2());
         }))
     ;
 
   py::class_<gp_Ax3>(m, "Axes", "an OCC coordinate system in 3d")
-    .def(py::init([](gp_Pnt p, gp_Dir N, gp_Dir Vx) {
+    .def(py::new_([](gp_Pnt p, gp_Dir N, gp_Dir Vx) {
           return gp_Ax3(p,N, Vx);
         }), py::arg("p")=gp_Pnt(0,0,0), py::arg("n")=gp_Vec(0,0,1), py::arg("h")=gp_Vec(1,0,0))
-    .def(py::init([](gp_Ax1 ax1) {
+    .def(py::new_([](gp_Ax1 ax1) {
           return gp_Ax3(ax1.Location(), ax1.Direction());
         }), py::arg("axis"))
-    .def(py::init<gp_Ax2>())
-    .def_property("p", [](gp_Ax3 & ax) { return ax.Location(); }, [](gp_Ax3&ax, gp_Pnt p) { ax.SetLocation(p); })
+    .def(InitValue<gp_Ax3, gp_Ax2>())
+    .def_prop_rw("p", [](gp_Ax3 & ax) { return ax.Location(); }, [](gp_Ax3&ax, gp_Pnt p) { ax.SetLocation(p); })
     ;
 
 
   py::class_<gp_Pnt2d>(m, "gp_Pnt2d", "2d OCC point")
-    .def(py::init([] (std::tuple<double,double> pnt)
+    .def(py::new_([] (std::tuple<double,double> pnt)
                   {
                     return gp_Pnt2d(get<0>(pnt), get<1>(pnt));
                   }))
-    .def(py::init([] (double x, double y) {
+    .def(py::new_([] (double x, double y) {
           return gp_Pnt2d(x, y);
         }), py::arg("x"), py::arg("y"))
-    .def_property("x", [](gp_Pnt2d&p) { return p.X(); }, [](gp_Pnt2d&p,double x) { p.SetX(x); })
-    .def_property("y", [](gp_Pnt2d&p) { return p.Y(); }, [](gp_Pnt2d&p,double y) { p.SetY(y); })
+    .def_prop_rw("x", [](gp_Pnt2d&p) { return p.X(); }, [](gp_Pnt2d&p,double x) { p.SetX(x); })
+    .def_prop_rw("y", [](gp_Pnt2d&p) { return p.Y(); }, [](gp_Pnt2d&p,double y) { p.SetY(y); })
     .def("__str__", [] (const gp_Pnt2d & p) {
         stringstream str;
         str << "(" << p.X() << ", " << p.Y() << ")";
@@ -203,18 +203,18 @@ DLL_HEADER void ExportNgOCCBasic(py::module &m)
     ;
   
   py::class_<gp_Vec2d>(m, "gp_Vec2d", "2d OCC vector")
-    .def(py::init([] (py::tuple vec)
+    .def(py::new_([] (py::tuple vec)
                   {
                     if (py::len(vec) != 2)
                       throw Exception("need 2-tuple to create gp_Vec2d");                    
                     return gp_Vec2d(py::cast<double>(vec[0]),
                                     py::cast<double>(vec[1]));
                   }))
-    .def(py::init([] (double x, double y) {
+    .def(py::new_([] (double x, double y) {
           return gp_Vec2d(x, y);
         }), py::arg("x"), py::arg("y"))
-    .def_property("x", [](gp_Vec2d&p) { return p.X(); }, [](gp_Vec2d&p,double x) { p.SetX(x); })
-    .def_property("y", [](gp_Vec2d&p) { return p.Y(); }, [](gp_Vec2d&p,double y) { p.SetY(y); })
+    .def_prop_rw("x", [](gp_Vec2d&p) { return p.X(); }, [](gp_Vec2d&p,double x) { p.SetX(x); })
+    .def_prop_rw("y", [](gp_Vec2d&p) { return p.Y(); }, [](gp_Vec2d&p,double y) { p.SetY(y); })
     .def("__str__", [] (const gp_Vec & p) {
         stringstream str;
         str << "(" << p.X() << ", " << p.Y() << ")";
@@ -233,14 +233,14 @@ DLL_HEADER void ExportNgOCCBasic(py::module &m)
     ;
 
   py::class_<gp_Dir2d>(m, "gp_Dir2d", "2d OCC direction")
-    .def(py::init([] (py::tuple dir)
+    .def(py::new_([] (py::tuple dir)
                   {
                     if (py::len(dir) != 2)
                       throw Exception("need 2-tuple to create gp_Dir2d");                    
                     return gp_Dir2d(py::cast<double>(dir[0]),
                                     py::cast<double>(dir[1]));
                   }))
-    .def(py::init([] (double x, double y) {
+    .def(py::new_([] (double x, double y) {
           return gp_Dir2d(x, y);
         }), py::arg("x"), py::arg("y"))
     ;
@@ -288,13 +288,13 @@ DLL_HEADER void ExportNgOCCBasic(py::module &m)
 
   
   py::class_<gp_Ax2d>(m, "gp_Ax2d", "2d OCC coordinate system")
-    .def(py::init([](gp_Pnt2d p, gp_Dir2d d) {
+    .def(py::new_([](gp_Pnt2d p, gp_Dir2d d) {
           return gp_Ax2d(p,d);
         }), py::arg("p")=gp_Pnt2d(0,0), py::arg("d")=gp_Dir2d(1,0))
     ;
 
   py::class_<gp_GTrsf>(m, "gp_GTrsf")
-    .def(py::init([](const std::vector<double>& mat,
+    .def(py::new_([](const std::vector<double>& mat,
                      const std::vector<double>& vec)
          {
            if(mat.size() != 9)
@@ -349,7 +349,7 @@ DLL_HEADER void ExportNgOCCBasic(py::module &m)
     ;
 
 
-  py::class_<DirectionalInterval> (m, "DirectionalInterval")
+  py::class_<DirectionalInterval>(m, "DirectionalInterval")
     .def("__str__", [](DirectionalInterval self)
          {
            stringstream str;
