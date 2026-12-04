@@ -31,23 +31,10 @@ install(FILES
         COMPONENT netgen
         )
 
-# build stub files for pybind11 packages
+# build stub files for the nanobind modules
 if(BUILD_STUB_FILES)
-execute_process(COMMAND ${Python3_EXECUTABLE} -c "from importlib.metadata import version; print(version('pybind11-stubgen'))" OUTPUT_VARIABLE stubgen_version RESULT_VARIABLE pybind11_stubgen)
-if(pybind11_stubgen AND NOT ${pybind11_stubgen} EQUAL 0)
-  message(WARNING "pybind11-stubgen not found, if you want to create stub files
-for better autocompletion support install it with pip.")
-else()
-  if(stubgen_version LESS "1.0")
-    message(WARNING "pybind11-stubgen version is too old, if you want to create stub files for better autocompletion support upgrade it with pip.")
-  else()
-  message("-- Found pybind11-stubgen version: ${stubgen_version}")
   install(CODE "\
   set(ENV{PYTHONPATH} ${CMAKE_INSTALL_PREFIX}/${NG_INSTALL_DIR_PYTHON})\n \
-  execute_process(COMMAND ${Python3_EXECUTABLE} -m pybind11_stubgen --ignore-all-errors netgen)\n \
-  execute_process(COMMAND ${Python3_EXECUTABLE} -m pybind11_stubgen --ignore-all-errors pyngcore)\n \
+  execute_process(COMMAND ${Python3_EXECUTABLE} ${NB_DIR}/src/stubgen.py -q -r -m pyngcore -m netgen -O ${CMAKE_INSTALL_PREFIX}/${NG_INSTALL_DIR_PYTHON})\n \
   ")
-  install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../stubs/ DESTINATION ${NG_INSTALL_DIR_PYTHON} COMPONENT netgen)
-  endif()
-endif()
 endif(BUILD_STUB_FILES)

@@ -721,9 +721,9 @@ public:
 
 
 
-DLL_HEADER void ExportNgOCCShapes(py::module &m) 
+DLL_HEADER void ExportNgOCCShapes(py::module_ &m) 
 {
-  py::enum_<TopAbs_ShapeEnum>(m, "TopAbs_ShapeEnum", "Enumeration of all supported TopoDS_Shapes")
+  py::enum_<TopAbs_ShapeEnum>(m, "TopAbs_ShapeEnum", py::is_arithmetic(), "Enumeration of all supported TopoDS_Shapes")
     .value("COMPOUND", TopAbs_COMPOUND)   .value("COMPSOLID", TopAbs_COMPSOLID)
     .value("SOLID", TopAbs_SOLID)       .value("SHELL", TopAbs_SHELL)
     .value("FACE", TopAbs_FACE)         .value("WIRE", TopAbs_WIRE)
@@ -763,10 +763,10 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
     if(strcmp(swig_obj->ty->name, "_p_TopoDS_Shape") != 0)
       throw std::runtime_error("Does not contain TopoDS_Shape from pyocc!");
     return py::cast(static_cast<TopoDS_Shape*>(swig_obj->ptr));
-  }, py::return_value_policy::reference, py::keep_alive<0,1>(),
+  }, py::rv_policy::reference, py::keep_alive<0,1>(),
   "Convert a PyOCC SWIG-wrapped TopoDS_Shape into a Netgen TopoDS_Shape view without copying.");
   
-  py::class_<TopoDS_Shape> (m, "TopoDS_Shape")
+  py::class_<TopoDS_Shape>(m, "TopoDS_Shape")
     .def("__str__", [] (const TopoDS_Shape & shape)
          {
            stringstream str;
@@ -785,14 +785,15 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
         return mesh;
       try
         {
-          auto ngsolve = py::module::import("ngsolve");
+          auto ngsolve = py::module_::import_("ngsolve");
           return ngsolve.attr("Mesh")(mesh);
         }
-      catch (py::import_error &)
+      catch (py::python_error & e)
         {
+          if (!e.matches(PyExc_ImportError)) throw;
           throw Exception("ngsolve module not found, cannot convert to ngsolve mesh, you can use 'ngs_mesh=False' to return a Netgen mesh instead");
         }
-    }, py::arg("mp")=nullptr, py::arg("dim")=3, py::arg("ngs_mesh")=true,
+    }, py::arg("mp")=nullptr, py::arg("dim")=3, py::arg("ngs_mesh")=true, py::arg("kwargs"),
        "Generate a mesh for the shape. Returns an NGSolve mesh if ngs_mesh=True, "
        "otherwise a Netgen mesh. Extra keyword arguments are forwarded to OCCGeometry.GenerateMesh.")
     .def("ShapeType", [] (const TopoDS_Shape & shape)
@@ -800,7 +801,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
            throw Exception ("use 'shape.type' instead of 'shape.ShapeType()'");
          }, "deprecated, use 'shape.type' instead")
     
-    .def_property_readonly("type", [](const TopoDS_Shape & shape)
+    .def_prop_ro("type", [](const TopoDS_Shape & shape)
                            { return shape.ShapeType(); }, "returns type of shape, i.e. 'EDGE', 'FACE', ...")    
     
     .def("SubShapes", [] (const TopoDS_Shape & shape, TopAbs_ShapeEnum & type)
@@ -811,19 +812,19 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
            return sub;
          }, py::arg("type"), "returns list of sub-shapes of type 'type'")
     
-    .def_property_readonly("solids", GetSolids,
+    .def_prop_ro("solids", GetSolids,
             "returns all sub-shapes of type 'SOLID'")
-    .def_property_readonly("shells", GetShells,
+    .def_prop_ro("shells", GetShells,
             "returns all sub-shapes of type 'SHELL'")
-    .def_property_readonly("faces", GetFaces,
+    .def_prop_ro("faces", GetFaces,
             "returns all sub-shapes of type 'FACE'")
-    .def_property_readonly("edges", GetEdges,
+    .def_prop_ro("edges", GetEdges,
             "returns all sub-shapes of type 'EDGE'")
-    .def_property_readonly("wires", GetWires,
+    .def_prop_ro("wires", GetWires,
                            "returns all sub-shapes of type 'WIRE'")
-    .def_property_readonly("vertices", GetVertices,
+    .def_prop_ro("vertices", GetVertices,
             "returns all sub-shapes of type 'VERTEX'")
-    .def_property_readonly("bounding_box", [] ( const TopoDS_Shape &shape )
+    .def_prop_ro("bounding_box", [] ( const TopoDS_Shape &shape )
             {
                auto box = GetBoundingBox(shape);
                return py::make_tuple( ng2occ(box.PMin()), ng2occ(box.PMax()) );
@@ -849,15 +850,15 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
            return tuple( py::cast(props.Mass()), py::cast(props.CentreOfMass()) );
          }, "returns tuple of shape properties, currently ('mass', 'center'")
     
-    .def_property_readonly("center", [](const TopoDS_Shape & shape) {
+    .def_prop_ro("center", [](const TopoDS_Shape & shape) {
            return Center(shape);
       }, "returns center of gravity of shape")
     
-    .def_property_readonly("mass", [](const TopoDS_Shape & shape) {
+    .def_prop_ro("mass", [](const TopoDS_Shape & shape) {
            return Mass(shape);
       }, "returns mass of shape, what is length, face, or volume")
 
-    .def_property_readonly("inertia", [](const TopoDS_Shape & shape) {
+    .def_prop_ro("inertia", [](const TopoDS_Shape & shape) {
            return Properties(shape).MatrixOfInertia();           
       }, "returns matrix of inertia of shape")
     
@@ -959,7 +960,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
            return shape;
          }, py::arg("name"), "sets 'name' property to all solids of shape")
     
-    .def_property("name", [](const TopoDS_Shape & self) -> optional<string> {
+    .def_prop_rw("name", [](const TopoDS_Shape & self) -> optional<string> {
         CheckValidPropertyType(self);
         if (auto props = OCCGeometry::FindProperties(self))
           return props->name;
@@ -969,7 +970,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
           OCCGeometry::GetProperties(s).name = name;
       }, "'name' of shape")
     
-    .def_property("maxh",
+    .def_prop_rw("maxh",
                   [](const TopoDS_Shape& self)
                   {
                     CheckValidPropertyType(self);
@@ -982,7 +983,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
                       OCCGeometry::GetProperties(s).maxh = val;
                   }, "maximal mesh-size for shape")
     
-    .def_property("hpref",
+    .def_prop_rw("hpref",
                   [](const TopoDS_Shape& self)
                   {
                     CheckValidPropertyType(self);
@@ -995,7 +996,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
                       OCCGeometry::GetProperties(s).hpref = val;
                   }, "number of refinement levels for geometric refinement")
 
-    .def_property("hpref_into",
+    .def_prop_rw("hpref_into",
                   [](const TopoDS_Shape& self) -> optional<string>
                   {
                     CheckValidPropertyType(self);
@@ -1008,7 +1009,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
                       OCCGeometry::GetProperties(s).hpref_into = val;
                   }, "2d: regex of the domain names hpref refines into, None: all sides")
     
-    .def_property("col", [](const TopoDS_Shape & self) -> py::object {
+    .def_prop_rw("col", [](const TopoDS_Shape & self) -> py::object {
       CheckValidPropertyType(self);
       auto props = OCCGeometry::FindProperties(self);
       if(!props || !props->col)
@@ -1028,7 +1029,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
         for(auto & s : GetHighestDimShapes(self))
           OCCGeometry::GetProperties(s).col = nullopt;
       }, "color of shape as RGB or RGBA - tuple")
-    .def_property("layer", [](const TopoDS_Shape& self) {
+    .def_prop_rw("layer", [](const TopoDS_Shape& self) {
     if (!OCCGeometry::HaveProperties(self))
       return 1;
     return OCCGeometry::GetProperties(self).layer;
@@ -1059,7 +1060,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
          "(ShapeUpgrade_UnifySameDomain) and propagate shape properties.",
          py::call_guard<py::gil_scoped_release>())
     
-    .def_property("location",
+    .def_prop_rw("location",
                   [](const TopoDS_Shape & shape) { return shape.Location(); },
                   [](TopoDS_Shape & shape, const TopLoc_Location & loc)
                   { shape.Location(loc); }, "Location of shape")
@@ -1223,7 +1224,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
                 OCCGeometry::GetProperties(mods).Merge(prop);
             }
         return builder.Shape();
-    }, py::arg("h"), py::arg("dir")=nullopt, py::arg("identify")=false,
+    }, py::arg("h"), py::arg("dir")=py::none(), py::arg("identify")=false,
          py::arg("idtype")=Identifications::CLOSESURFACES,
          py::arg("idname") = "extrusion",
          "extrude shape to thickness 'h', shape must contain a plane surface, optionally give an extrusion direction",
@@ -1397,7 +1398,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
        }, py::arg("offset"), py::arg("tol"),
          py::arg("intersection") = false,py::arg("joinType")="arc",
          py::arg("removeIntersectingEdges") = false,
-         py::arg("identification_name") = nullopt,
+         py::arg("identification_name") = py::none(),
          "makes shell-like solid from faces", py::call_guard<py::gil_scoped_release>())
 
 
@@ -1413,7 +1414,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
 
     .def("Identify", py::overload_cast<const TopoDS_Shape &, const TopoDS_Shape &, string, Identifications::ID_TYPE, std::optional<std::variant<gp_Trsf, gp_GTrsf>>>(&Identify),
             py::arg("other"), py::arg("name"),
-            py::arg("type")=Identifications::PERIODIC, py::arg("trafo")=nullopt,
+            py::arg("type")=Identifications::PERIODIC, py::arg("trafo")=py::none(),
             "Identify shapes for periodic meshing")
 
     .def("Distance", [](const TopoDS_Shape& self,
@@ -1584,28 +1585,28 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
          }, "Return triangulated face/edge data and metadata for web visualization.")
     ;
   
-  py::class_<TopoDS_Vertex, TopoDS_Shape> (m, "Vertex")
-    .def(py::init([] (const TopoDS_Shape & shape) {
+  py::class_<TopoDS_Vertex, TopoDS_Shape>(m, "Vertex")
+    .def(py::new_([] (const TopoDS_Shape & shape) {
           return TopoDS::Vertex(shape);
         }), "Create a vertex from a TopoDS_Shape (must be a vertex).")
-    .def(py::init([] (const gp_Pnt & p) {
+    .def(py::new_([] (const gp_Pnt & p) {
           return BRepBuilderAPI_MakeVertex (p).Vertex();
         }), "Create a vertex at the given point.")
-    .def_property_readonly("p", [] (const TopoDS_Vertex & v) -> gp_Pnt {
+    .def_prop_ro("p", [] (const TopoDS_Vertex & v) -> gp_Pnt {
         return BRep_Tool::Pnt (v); }, "coordinates of vertex")
     ;
   
-  py::class_<TopoDS_Edge, TopoDS_Shape> (m, "Edge")
-    .def(py::init([] (const TopoDS_Shape & shape) {
+  py::class_<TopoDS_Edge, TopoDS_Shape>(m, "Edge")
+    .def(py::new_([] (const TopoDS_Shape & shape) {
           return TopoDS::Edge(shape);
         }), "Create an edge from a TopoDS_Shape (must be an edge).")
-    .def(py::init([] (Handle(Geom2d_Curve) curve2d, TopoDS_Face face) {
+    .def(py::new_([] (Handle(Geom2d_Curve) curve2d, TopoDS_Face face) {
           auto edge = BRepBuilderAPI_MakeEdge(curve2d, BRep_Tool::Surface (face)).Edge();
           BRepLib::BuildCurves3d(edge);
           return edge;
         }),
         "Construct an edge from a 2D parametric curve on a face by lifting it to the face's surface.")
-    .def(py::init([] (const TopoDS_Vertex & v1, const TopoDS_Vertex & v2) {
+    .def(py::new_([] (const TopoDS_Vertex & v1, const TopoDS_Vertex & v2) {
       return BRepBuilderAPI_MakeEdge(v1, v2).Edge();
     }), "Create a straight edge between two vertices.")
     .def("Value", [](const TopoDS_Edge & e, double s) {
@@ -1622,21 +1623,21 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
         return v;
       }, py::arg("s"), "tangent vector to curve at parameter 's'")
     
-    .def_property_readonly("start",
+    .def_prop_ro("start",
                            [](const TopoDS_Edge & e) {
                            double s0, s1;
                            auto curve = BRep_Tool::Curve(e, s0, s1);
                            return curve->Value(s0);
                            },
                            "start-point of curve")
-    .def_property_readonly("end",
+    .def_prop_ro("end",
                            [](const TopoDS_Edge & e) {
                            double s0, s1;
                            auto curve = BRep_Tool::Curve(e, s0, s1);
                            return curve->Value(s1);
                            },
                            "end-point of curve")
-    .def_property_readonly("start_tangent",
+    .def_prop_ro("start_tangent",
                            [](const TopoDS_Edge & e) {
                            double s0, s1;
                            auto curve = BRep_Tool::Curve(e, s0, s1);
@@ -1645,7 +1646,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
                            return v;
                            },
                            "tangent at start-point")
-    .def_property_readonly("end_tangent",
+    .def_prop_ro("end_tangent",
                            [](const TopoDS_Edge & e) {
                            double s0, s1;
                            auto curve = BRep_Tool::Curve(e, s0, s1);
@@ -1654,21 +1655,21 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
                            return v;
                            },
                            "tangent at end-point")
-    .def_property_readonly("parameter_interval",
+    .def_prop_ro("parameter_interval",
                            [](const TopoDS_Edge & e) {
                              double s0, s1;
                              auto curve = BRep_Tool::Curve(e, s0, s1);
                              return tuple(s0, s1);
                            },
                            "parameter interval of curve")
-    .def_property("partition",
+    .def_prop_rw("partition",
        [](TopoDS_Shape & self) -> optional<Array<double>>
        {
          if (OCCGeometry::HaveProperties(self))
            return OCCGeometry::GetProperties(self).partition;
          return nullopt;
        },
-       [](TopoDS_Shape &self, optional<py::array_t<double>> opt_val)
+       [](TopoDS_Shape &self, optional<NumpyArray<double>> opt_val)
        {
          optional<Array<double>> opt_partition = nullopt;
          if(opt_val)
@@ -1734,13 +1735,13 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
        py::call_guard<py::gil_scoped_release>())
     ;
   
-  py::class_<TopoDS_Wire, TopoDS_Shape> (m, "Wire")
-    .def(py::init([](const TopoDS_Edge & edge) {
+  py::class_<TopoDS_Wire, TopoDS_Shape>(m, "Wire")
+    .def(py::new_([](const TopoDS_Edge & edge) {
           BRepBuilderAPI_MakeWire builder;
           builder.Add(edge); 
           return builder.Wire();
         }), "Create a wire from a single edge.")
-    .def(py::init([](std::vector<TopoDS_Shape> edges) {
+    .def(py::new_([](std::vector<TopoDS_Shape> edges) {
           BRepBuilderAPI_MakeWire builder;
           try
             {
@@ -1786,24 +1787,24 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
        py::call_guard<py::gil_scoped_release>())
     ;
 
-  py::class_<TopoDS_Face, TopoDS_Shape> (m, "Face")
-    .def(py::init([](TopoDS_Wire wire) {
+  py::class_<TopoDS_Face, TopoDS_Shape>(m, "Face")
+    .def(py::new_([](TopoDS_Wire wire) {
           return BRepBuilderAPI_MakeFace(wire).Face();
         }), py::arg("w"), "Create a planar face bounded by a wire.")
-    .def(py::init([](const TopoDS_Face & face, const TopoDS_Wire & wire) {
+    .def(py::new_([](const TopoDS_Face & face, const TopoDS_Wire & wire) {
           return BRepBuilderAPI_MakeFace(BRep_Tool::Surface (face), wire).Face();
         }), py::arg("f"), py::arg("w"), "Create a face on the surface of another face, bounded by a wire.")
-    .def(py::init([](const TopoDS_Face & face, std::vector<TopoDS_Wire> wires) {
+    .def(py::new_([](const TopoDS_Face & face, std::vector<TopoDS_Wire> wires) {
           auto surf = BRep_Tool::Surface (face);
           BRepBuilderAPI_MakeFace builder(surf, 1e-8);
           for (auto w : wires)
             builder.Add(w);
           return builder.Face();
         }), py::arg("f"), py::arg("w"), "Create a face on a reference surface and add one or more bounding wires.")
-    .def(py::init([] (const TopoDS_Shape & shape) {
+    .def(py::new_([] (const TopoDS_Shape & shape) {
           return TopoDS::Face(shape);
         }), "Create a face from a TopoDS_Shape (must be a face).")
-    .def_property("quad_dominated", [](const TopoDS_Face& self) -> optional<bool>
+    .def_prop_rw("quad_dominated", [](const TopoDS_Face& self) -> optional<bool>
                   {
                     auto props = OCCGeometry::FindProperties(self);
                     return props ? props->quad_dominated : nullopt;
@@ -1812,7 +1813,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
                   {
                     OCCGeometry::GetProperties(self).quad_dominated = quad_dominated;
                   }, "Hint that the face should be meshed with quad-dominated elements.")
-    .def_property_readonly("surf", [] (TopoDS_Face face) -> Handle(Geom_Surface)
+    .def_prop_ro("surf", [] (TopoDS_Face face) -> Handle(Geom_Surface)
          {
            Handle(Geom_Surface) surf = BRep_Tool::Surface (face);
            return surf;
@@ -1850,8 +1851,8 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
     "using GeomLib::ExtendSurfByLength. See https://dev.opencascade.org/doc/refman/html/class_geom_lib.html",
     py::call_guard<py::gil_scoped_release>())
     ;
-  py::class_<TopoDS_Solid, TopoDS_Shape> (m, "Solid")
-    .def(py::init([](const TopoDS_Shape& faces)
+  py::class_<TopoDS_Solid, TopoDS_Shape>(m, "Solid")
+    .def(py::new_([](const TopoDS_Shape& faces)
     {
       BRep_Builder builder;
       TopoDS_Shell shell;
@@ -1865,8 +1866,8 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
     }), "Create solid from shell. Shell must consist of topologically closed faces (share vertices and edges).")
     ;
   
-  py::class_<TopoDS_Compound, TopoDS_Shape> (m, "Compound")
-    .def(py::init([](std::vector<TopoDS_Shape> shapes, bool separate_layers) {
+  py::class_<TopoDS_Compound, TopoDS_Shape>(m, "Compound")
+    .def(py::new_([](std::vector<TopoDS_Shape> shapes, bool separate_layers) {
           BRep_Builder builder;
           TopoDS_Compound comp;
           builder.MakeCompound(comp);
@@ -1893,7 +1894,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
 
 
   
-  py::class_<Handle(Geom_Surface)> (m, "Geom_Surface")
+  py::class_<Handle(Geom_Surface)>(m, "Geom_Surface")
     .def("Value", [] (const Handle(Geom_Surface) & surf, double u, double v) {
         return surf->Value(u, v); }, "Evaluate the surface point at parameters (u, v).")
     .def("D1", [] (const Handle(Geom_Surface) & surf, double u, double v) {
@@ -1934,7 +1935,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
     bool operator==(ListOfShapesIterator it2) const { return ptr == it2.ptr; }
   };
   
-  py::class_<ListOfShapes> (m, "ListOfShapes")
+  py::class_<ListOfShapes>(m, "ListOfShapes")
     .def(py::init<vector<TopoDS_Shape>>(), "Create a list of shapes from a Python list.")
     .def("__iter__", [](ListOfShapes &s) {
         return py::make_iterator(ListOfShapesIterator(&*s.begin()),
@@ -1986,12 +1987,12 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
                selected.push_back(s);
            return selected;
          }, "Return shapes whose centers lie inside the given directional interval.")
-    .def_property_readonly("solids", &ListOfShapes::Solids, "Return only solid sub-shapes.")
-    .def_property_readonly("shells", &ListOfShapes::Shells, "Return only shell sub-shapes.")
-    .def_property_readonly("faces", &ListOfShapes::Faces, "Return only face sub-shapes.")
-    .def_property_readonly("wires", &ListOfShapes::Wires, "Return only wire sub-shapes.")
-    .def_property_readonly("edges", &ListOfShapes::Edges, "Return only edge sub-shapes.")
-    .def_property_readonly("vertices", &ListOfShapes::Vertices, "Return only vertex sub-shapes.")
+    .def_prop_ro("solids", &ListOfShapes::Solids, "Return only solid sub-shapes.")
+    .def_prop_ro("shells", &ListOfShapes::Shells, "Return only shell sub-shapes.")
+    .def_prop_ro("faces", &ListOfShapes::Faces, "Return only face sub-shapes.")
+    .def_prop_ro("wires", &ListOfShapes::Wires, "Return only wire sub-shapes.")
+    .def_prop_ro("edges", &ListOfShapes::Edges, "Return only edge sub-shapes.")
+    .def_prop_ro("vertices", &ListOfShapes::Vertices, "Return only vertex sub-shapes.")
     .def(py::self * py::self)
 
     .def("Sorted",[](ListOfShapes self, gp_Vec dir)
@@ -2046,7 +2047,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
          { return CastShape(shapes.Nearest( { pnt.X(), pnt.Y(), 0 })); },
          py::arg("p"), "returns shape nearest to point 'p'")
     
-    .def_property("name", [](ListOfShapes& shapes)
+    .def_prop_rw("name", [](ListOfShapes& shapes)
     {
       throw Exception("Cannot get property of ListOfShapes, get the property from individual shapes!");
     },
@@ -2057,7 +2058,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
             OCCGeometry::GetProperties(shape).name = name;
           }
       }, "set name for all elements of list")
-    .def_property("col", [](ListOfShapes& shapes) {
+    .def_prop_rw("col", [](ListOfShapes& shapes) {
         throw Exception("Cannot get property of ListOfShapes, get the property from individual shapes!");
       }, [](ListOfShapes& shapes, std::vector<double> c) {
         Vec<4> col(c[0], c[1], c[2], 1.0);
@@ -2067,7 +2068,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
           OCCGeometry::GetProperties(shape).col = col;
       }, "set col for all elements of list")
     
-    .def_property("maxh", [](ListOfShapes& shapes)
+    .def_prop_rw("maxh", [](ListOfShapes& shapes)
     {
       throw Exception("Cannot get property of ListOfShapes, get the property from individual shapes!");
     },
@@ -2076,7 +2077,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
         for(auto & s : shapes)
           OCCGeometry::GetProperties(s).maxh = maxh;
       }, "set maxh for all elements of list")
-    .def_property("hpref", [](ListOfShapes& shapes)
+    .def_prop_rw("hpref", [](ListOfShapes& shapes)
     {
       throw Exception("Cannot get property of ListOfShapes, get the property from individual shapes!");
     },
@@ -2085,7 +2086,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
         for(auto& shape : shapes)
           OCCGeometry::GetProperties(shape).hpref = hpref;
       }, "set hpref for all elements of list")
-    .def_property("hpref_into", [](ListOfShapes& shapes)
+    .def_prop_rw("hpref_into", [](ListOfShapes& shapes)
     {
       throw Exception("Cannot get property of ListOfShapes, get the property from individual shapes!");
     },
@@ -2094,7 +2095,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
         for(auto& shape : shapes)
           OCCGeometry::GetProperties(shape).hpref_into = into;
       }, "set hpref_into for all elements of list")
-    .def_property("quad_dominated", [](ListOfShapes& shapes)
+    .def_prop_rw("quad_dominated", [](ListOfShapes& shapes)
                   {
                     throw Exception("Cannot get property of ListOfShapes, get the property from individual shapes!");
                   },
@@ -2128,7 +2129,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
 
 
   
-  py::class_<Handle(Geom2d_Curve)> (m, "Geom2d_Curve")
+  py::class_<Handle(Geom2d_Curve)>(m, "Geom2d_Curve")
     .def("Trim", [](Handle(Geom2d_Curve) curve, double u1, double u2) -> Handle(Geom2d_Curve)
          {
            return new Geom2d_TrimmedCurve (curve, u1, u2);
@@ -2136,10 +2137,10 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
     .def("Value", [](Handle(Geom2d_Curve) curve, double s) {
         return curve->Value(s);
       }, "Evaluate the 2D curve at parameter s.")
-    .def_property_readonly("start", [](Handle(Geom2d_Curve) curve) {
+    .def_prop_ro("start", [](Handle(Geom2d_Curve) curve) {
         return curve->Value(curve->FirstParameter());
       }, "Start point of the curve in parameter space.")
-    .def_property_readonly("end", [](Handle(Geom2d_Curve) curve) {
+    .def_prop_ro("end", [](Handle(Geom2d_Curve) curve) {
         return curve->Value(curve->LastParameter());
       }, "End point of the curve in parameter space.")
     .def("Edge", [](Handle(Geom2d_Curve) curve) {
@@ -2167,7 +2168,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
     ;
 
 
-  py::enum_<GeomAbs_Shape>(m, "ShapeContinuity", "Wrapper for OCC enum GeomAbs_Shape")
+  py::enum_<GeomAbs_Shape>(m, "ShapeContinuity", py::is_arithmetic(), "Wrapper for OCC enum GeomAbs_Shape")
     .value("C0", GeomAbs_Shape::GeomAbs_C0)
     .value("C1", GeomAbs_Shape::GeomAbs_C1)
     .value("C2", GeomAbs_Shape::GeomAbs_C2)
@@ -2176,7 +2177,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
     .value("G1", GeomAbs_Shape::GeomAbs_G1)
     .value("G2", GeomAbs_Shape::GeomAbs_G2);
 
-  py::enum_<Approx_ParametrizationType>(m, "ApproxParamType", "Wrapper for Approx_ParametrizationType")
+  py::enum_<Approx_ParametrizationType>(m, "ApproxParamType", py::is_arithmetic(), "Wrapper for Approx_ParametrizationType")
     .value("Centripetal", Approx_ParametrizationType::Approx_Centripetal)
     .value("ChordLength", Approx_ParametrizationType::Approx_ChordLength)
     .value("IsoParametric", Approx_ParametrizationType::Approx_IsoParametric);
@@ -2214,7 +2215,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
       BRepBuilderAPI_Transform builder(gsp, trafo, true);
       PropagateProperties(builder, gsp, occ2ng(trafo));
       return builder.Shape();
-    }, py::arg("axes"), py::arg("r1"), py::arg("r2"), py::arg("r3")=std::nullopt,
+    }, py::arg("axes"), py::arg("r1"), py::arg("r2"), py::arg("r3")=py::none(),
     "Create an ellipsoid aligned with axes, with radii r1, r2, and optional r3 (defaults to r2).");
 
   
@@ -2231,8 +2232,8 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
       pyshape.attr("faces").attr("Max")(v).attr("name") = *top;
     return pyshape;
     }, py::arg("p"), py::arg("d"), py::arg("r"), py::arg("h"),
-        py::arg("bottom") = nullopt, py::arg("top") = nullopt,
-        py::arg("mantle") = nullopt,
+        py::arg("bottom") = py::none(), py::arg("top") = py::none(),
+        py::arg("mantle") = py::none(),
     "Create a cylinder at base point p with axis direction d, radius r, and height h. Optional face names: bottom/top/mantle.");
   
   m.def("Cylinder", [] (gp_Ax2 ax, double r, double h) {
@@ -2292,7 +2293,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
             }
           
           return BRepOffsetAPI_MakePipe (spine, profile).Shape();
-        }, py::arg("spine"), py::arg("profile"), py::arg("twist")=nullopt, py::arg("auxspine")=nullopt,
+        }, py::arg("spine"), py::arg("profile"), py::arg("twist")=py::none(), py::arg("auxspine")=py::none(),
         "Create a pipe by sweeping a profile along a spine wire. "
         "If auxspine is provided, uses a pipe shell with the auxiliary spine for orientation.",
         py::call_guard<py::gil_scoped_release>());
@@ -2318,7 +2319,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
           e.Print(errstr);
           throw NgException("cannot create PipeShell: "+errstr.str());
         }
-    }, py::arg("spine"), py::arg("profile"), py::arg("auxspine")=nullopt,
+    }, py::arg("spine"), py::arg("profile"), py::arg("auxspine")=py::none(),
     "Create a pipe shell by sweeping one or more profiles along a spine wire. "
     "Optionally uses an auxiliary spine to control orientation.",
     py::call_guard<py::gil_scoped_release>());
@@ -2584,7 +2585,7 @@ TopoDS_Shape
   py::call_guard<py::gil_scoped_release>());
 
 
-  // py::class_<Handle(Geom_TrimmedCurve)> (m, "Geom_TrimmedCurve")
+  // py::class_<Handle(Geom_TrimmedCurve)>(m, "Geom_TrimmedCurve")
   // ;
   
   m.def("Segment", [](gp_Pnt p1, gp_Pnt p2) { 
@@ -2644,8 +2645,8 @@ TopoDS_Shape
       return BRepBuilderAPI_MakeEdge(curve).Edge();
     }, py::arg("points"), "Create a Bezier curve from control points.");
 
-  m.def("BezierSurface", [](py::array_t<double> nppoles,
-                            optional<py::array_t<double>> npweights,
+  m.def("BezierSurface", [](NumpyArray<double> nppoles,
+                            optional<NumpyArray<double>> npweights,
                             double tol)
   {
     if(nppoles.ndim() != 3)
@@ -2670,7 +2671,7 @@ TopoDS_Shape
         }
     Handle(Geom_Surface) surface = new Geom_BezierSurface(poles, weights);
     return BRepBuilderAPI_MakeFace(surface, tol).Face();
-  }, py::arg("poles"), py::arg("weights")=std::nullopt,
+  }, py::arg("poles"), py::arg("weights")=py::none(),
         py::arg("tol")=1e-7,
         "Creates a rational Bezier surface with the set of poles and the set of weights. The weights are defaulted to all being 1. If all the weights are identical the surface is considered as non rational. Raises ConstructionError if the number of poles in any direction is greater than MaxDegree + 1 or lower than 2 or CurvePoles and CurveWeights have not the same length or one weight value is lower or equal to Resolution. Returns an occ face with the given tolerance.");
 
@@ -2699,14 +2700,14 @@ TopoDS_Shape
     Handle(Geom_Curve) curve = new Geom_BSplineCurve(poles, weights, knots, mults, degree);
     return BRepBuilderAPI_MakeEdge(curve).Edge();
   }, py::arg("poles"), py::arg("knots"), py::arg("mults"), py::arg("degree"),
-     py::arg("weights")=std::nullopt,
+     py::arg("weights")=py::none(),
      "Creates a rational B-spline edge from poles, distinct knots with their multiplicities, the degree and optional weights (default 1). The multiplicities must sum to len(poles) + degree + 1.");
 
-  m.def("BSplineSurface", [](py::array_t<double> nppoles,
+  m.def("BSplineSurface", [](NumpyArray<double> nppoles,
                              std::vector<double> vknots_u, std::vector<int> vmults_u,
                              std::vector<double> vknots_v, std::vector<int> vmults_v,
                              int deg_u, int deg_v,
-                             optional<py::array_t<double>> npweights,
+                             optional<NumpyArray<double>> npweights,
                              double tol)
   {
     if(nppoles.ndim() != 3)
@@ -2746,7 +2747,7 @@ TopoDS_Shape
     return BRepBuilderAPI_MakeFace(surface, tol).Face();
   }, py::arg("poles"), py::arg("knots_u"), py::arg("mults_u"),
         py::arg("knots_v"), py::arg("mults_v"), py::arg("degree_u"), py::arg("degree_v"),
-        py::arg("weights")=std::nullopt, py::arg("tol")=1e-7,
+        py::arg("weights")=py::none(), py::arg("tol")=1e-7,
         "Creates a rational B-spline surface from poles (nu x nv x 3), the distinct knots and their multiplicities in u and v, the degrees and optional weights (nu x nv, default 1). In each direction the multiplicities must sum to the number of poles + degree + 1. Returns an occ face with the given tolerance.");
 
 
@@ -2846,15 +2847,13 @@ tangents : Dict[int, gp_Vec]
 )delimiter");
 
 
-  m.def("SplineSurfaceApproximation", [](py::array_t<double> pnt_array,
+  m.def("SplineSurfaceApproximation", [](NumpyArray<double> pnt_array,
           Approx_ParametrizationType approx_type, int deg_min, int deg_max, GeomAbs_Shape continuity, double tol,
           bool periodic, double degen_tol) {
       if (pnt_array.ndim() != 3)
         throw Exception("`points` array must have dimension 3.");
       if (pnt_array.shape(2) != 3)
         throw Exception("The third dimension must have size 3.");
-
-      auto array = py::extract<py::array_t<double>>(pnt_array)();
       TColgp_Array2OfPnt points(1, pnt_array.shape(0), 1, pnt_array.shape(1));
       auto pnts_unchecked = pnt_array.unchecked<3>();
       for (int i = 0; i < pnt_array.shape(0); ++i)
@@ -2917,14 +2916,12 @@ degen_tol : double
 )delimiter");
 
     m.def("SplineSurfaceInterpolation", [](
-            py::array_t<double> pnt_array, Approx_ParametrizationType approx_type, bool periodic, double degen_tol) {
+            NumpyArray<double> pnt_array, Approx_ParametrizationType approx_type, bool periodic, double degen_tol) {
 
           if (pnt_array.ndim() != 3)
               throw Exception("`points` array must have dimension 3.");
           if (pnt_array.shape(2) != 3)
               throw Exception("The third dimension must have size 3.");
-
-          auto array = py::extract<py::array_t<double>>(pnt_array)();
           TColgp_Array2OfPnt points(1, pnt_array.shape(0), 1, pnt_array.shape(1));
           auto pnts_unchecked = pnt_array.unchecked<3>();
           for (int i = 0; i < pnt_array.shape(0); ++i)
@@ -3019,30 +3016,30 @@ degen_tol : double
   "Connect edges into one or more wires using ShapeAnalysis_FreeBounds::ConnectEdgesToWires.",
   py::call_guard<py::gil_scoped_release>());
 
-  py::class_<WorkPlane, shared_ptr<WorkPlane>> (m, "WorkPlane")
-    .def(py::init<gp_Ax3, gp_Ax2d>(), py::arg("axes")=gp_Ax3(), py::arg("pos")=gp_Ax2d())
-    .def_property_readonly("cur_loc", &WorkPlane::CurrentLocation)
-    .def_property_readonly("cur_dir", &WorkPlane::CurrentDirection)
-    .def_property_readonly("start_pnt", &WorkPlane::StartPnt)
+  py::class_<WorkPlane>(m, "WorkPlane")
+    .def(InitShared<WorkPlane, gp_Ax3, gp_Ax2d>(), py::arg("axes")=gp_Ax3(), py::arg("pos")=gp_Ax2d())
+    .def_prop_ro("cur_loc", &WorkPlane::CurrentLocation)
+    .def_prop_ro("cur_dir", &WorkPlane::CurrentDirection)
+    .def_prop_ro("start_pnt", &WorkPlane::StartPnt)
     .def("MoveTo", &WorkPlane::MoveTo, py::arg("h"), py::arg("v"), "moveto (h,v), and start new wire")
     .def("Move", &WorkPlane::Move, py::arg("l"), "move 'l' from current position and direction, start new wire")
     .def("Direction", &WorkPlane::Direction, py::arg("dirh"), py::arg("dirv"), "reset direction to (dirh, dirv)")    
     // .def("LineTo", &WorkPlane::LineTo)
     .def("LineTo", [](WorkPlane&wp, double x, double y, optional<string> name) { return wp.LineTo(x, y, name); },
-         py::arg("h"), py::arg("v"), py::arg("name")=nullopt, "draw line to position (h,v)")
+         py::arg("h"), py::arg("v"), py::arg("name")=py::none(), "draw line to position (h,v)")
     .def("ArcTo", &WorkPlane::ArcTo, py::arg("h"), py::arg("v"),
-         py::arg("t"), py::arg("name")=nullopt, py::arg("maxh")=nullopt)
-    .def("Arc", &WorkPlane::Arc, py::arg("r"), py::arg("ang"), py::arg("name")=nullopt, py::arg("maxh")=nullopt, "draw arc tangential to current pos/dir, of radius 'r' and angle 'ang', draw to the left/right if ang is positive/negative")
+         py::arg("t"), py::arg("name")=py::none(), py::arg("maxh")=py::none())
+    .def("Arc", &WorkPlane::Arc, py::arg("r"), py::arg("ang"), py::arg("name")=py::none(), py::arg("maxh")=py::none(), "draw arc tangential to current pos/dir, of radius 'r' and angle 'ang', draw to the left/right if ang is positive/negative")
     .def("Rotate", &WorkPlane::Rotate, py::arg("ang"), "rotate current direction by 'ang' degrees")
     .def("Line", [](WorkPlane&wp,double l, optional<string> name) { return wp.Line(l, name); },
-         py::arg("l"), py::arg("name")=nullopt)
+         py::arg("l"), py::arg("name")=py::none())
     .def("Line", [](WorkPlane&wp,double h,double v, optional<string> name) { return wp.Line(h,v,name); },
-         py::arg("dx"), py::arg("dy"), py::arg("name")=nullopt)
+         py::arg("dx"), py::arg("dy"), py::arg("name")=py::none())
     .def("Spline", &WorkPlane::Spline, py::arg("points"), py::arg("periodic")=false, py::arg("tol")=1e-8,
-         py::arg("tangents")=std::map<int, gp_Vec2d>{}, py::arg("start_from_localpos")=true, py::arg("name")=nullopt,
+         py::arg("tangents")=std::map<int, gp_Vec2d>{}, py::arg("start_from_localpos")=true, py::arg("name")=py::none(),
          "draw spline (default: starting from current position, which is implicitly added to given list of points), tangents can be specified for each point (0 refers to starting point)")
-    .def("Rectangle", &WorkPlane::Rectangle, py::arg("l"), py::arg("w"), py::arg("name")=nullopt, "draw rectangle, with current position as corner, use current direction")
-    .def("RectangleC", &WorkPlane::RectangleCentered, py::arg("l"), py::arg("w"), py::arg("name")=nullopt, "draw rectangle, with current position as center, use current direction")
+    .def("Rectangle", &WorkPlane::Rectangle, py::arg("l"), py::arg("w"), py::arg("name")=py::none(), "draw rectangle, with current position as corner, use current direction")
+    .def("RectangleC", &WorkPlane::RectangleCentered, py::arg("l"), py::arg("w"), py::arg("name")=py::none(), "draw rectangle, with current position as center, use current direction")
     .def("Circle", [](WorkPlane&wp, double x, double y, double r) {
         return wp.Circle(x,y,r); }, py::arg("h"), py::arg("v"), py::arg("r"), "draw circle with center (h,v) and radius 'r'")
     .def("Circle", [](WorkPlane&wp, double r) { return wp.Circle(r); }, py::arg("r"), "draw circle with center in current position")
@@ -3051,7 +3048,7 @@ degen_tol : double
     .def("NameVertex", &WorkPlane::NameVertex, py::arg("name"), "name vertex at current position")
     .def("Offset", &WorkPlane::Offset, py::arg("d"), "replace current wire by offset curve of distance 'd'")
     .def("Reverse", &WorkPlane::Reverse, "revert orientation of current wire")
-    .def("Close", &WorkPlane::Close, py::arg("name")=nullopt,
+    .def("Close", &WorkPlane::Close, py::arg("name")=py::none(),
          "draw line to start point of wire, and finish wire")
     .def("Finish", &WorkPlane::Finish, "finish current wire without closing")
     .def("Last", &WorkPlane::Last, "(deprecated) returns current wire")

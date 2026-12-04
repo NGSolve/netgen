@@ -499,12 +499,11 @@ namespace netgen
 #ifdef NG_PYTHON
 #include <../general/ngpython.hpp>
 
-NGGUI_API void ExportCSGVis(py::module &m)
+NGGUI_API void ExportCSGVis(py::module_ &m)
 {
         using namespace netgen;
 
-        py::class_<VisualSceneGeometry, shared_ptr<VisualSceneGeometry>>
-                (m, "VisualSceneGeometry")
+        py::class_<VisualSceneGeometry>(m, "VisualSceneGeometry")
                 .def("Draw", &VisualSceneGeometry::DrawScene)
                 ;
 
@@ -528,7 +527,7 @@ NGGUI_API void ExportCSGVis(py::module &m)
         });
 }
 
-PYBIND11_MODULE(libcsgvis, m) {
+NB_MODULE(libcsgvis, m) {
   ExportCSGVis(m);
 }
 #endif

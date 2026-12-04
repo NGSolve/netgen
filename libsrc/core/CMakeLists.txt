@@ -42,7 +42,7 @@ if (CMAKE_CXX_COMPILER_ID MATCHES "GNU" AND USE_PYTHON)
     RUN_OUTPUT_VARIABLE default_cxx_abi_version
     )
   if(${can_compile} AND (${ret_val} EQUAL 0))
-    # Different python modules using pybind11 need to use the same C++ ABI version
+    # Different python modules sharing the nanobind library need the same C++ ABI version
     # for compatibility
     set(cxx_abi_version 17)
     message(STATUS "GNU C++ ABI version: ${cxx_abi_version}")
@@ -52,7 +52,8 @@ endif()
 
 if(USE_PYTHON)
   target_sources(ngcore PRIVATE python_ngcore.cpp)
-  target_compile_definitions(ngcore PUBLIC NETGEN_PYTHON NG_PYTHON PYBIND11_SIMPLE_GIL_MANAGEMENT)
+  target_compile_definitions(ngcore PUBLIC NETGEN_PYTHON NG_PYTHON)
+  target_link_libraries(ngcore PUBLIC nanobind)
 endif(USE_PYTHON)
 
 if(WIN32)
@@ -102,8 +103,12 @@ endif(ENABLE_CPP_CORE_GUIDELINES_CHECK)
 add_dependencies(ngcore ng_generate_version_file)
 
 if(USE_PYTHON)
-  pybind11_add_module(pyngcore MODULE python_ngcore_export.cpp)
+  add_library(pyngcore MODULE python_ngcore_export.cpp)
   target_link_libraries(pyngcore PUBLIC ngcore PRIVATE "$<BUILD_INTERFACE:netgen_python>")
+  nanobind_extension(pyngcore)
+  nanobind_compile_options(pyngcore)
+  nanobind_link_options(pyngcore)
+  set_target_properties(pyngcore PROPERTIES PREFIX "")
   set_target_properties(pyngcore PROPERTIES INSTALL_RPATH "${NG_RPATH_TOKEN}/../${NETGEN_PYTHON_RPATH}")
   if(EMSCRIPTEN)
     target_link_options(pyngcore PUBLIC -sALLOW_MEMORY_GROWTH -sENVIRONMENT=web -sWASM_BIGINT -fwasm-exceptions)

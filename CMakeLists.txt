@@ -16,7 +16,7 @@ option( USE_NATIVE_ARCH  "build for native cpu architecture" ON)
 
 option( USE_GUI     "build with GUI" ON )
 option( USE_PYTHON  "build with python interface" ON )
-cmake_dependent_option( PREFER_SYSTEM_PYBIND11  "Use system wide PyBind11" OFF "USE_PYTHON" OFF)
+cmake_dependent_option( PREFER_SYSTEM_NANOBIND  "Use system wide nanobind" OFF "USE_PYTHON" OFF)
 option( USE_MPI     "enable mpi parallelization" OFF )
 option( USE_MPI_WRAPPER "deprecated, ignored: MPI calls are always dispatched at run time" OFF )
 option( USE_OCC     "build with OpenCascade geometry kernel interface" ON)
@@ -323,24 +323,35 @@ else()
 endif()
 
 if (USE_PYTHON)
-    if (PREFER_SYSTEM_PYBIND11)
-      set(NG_INSTALL_PYBIND OFF)
-      find_package(pybind11 CONFIG REQUIRED)
+    # nanobind uses the FindPython module, make it pick the interpreter found as Python3
+    set(Python_EXECUTABLE ${Python3_EXECUTABLE})
+    find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.Module)
+    if (PREFER_SYSTEM_NANOBIND)
+      find_package(nanobind CONFIG REQUIRED)
     else()
-      add_subdirectory(external_dependencies/pybind11)
+      set(NB_CREATE_INSTALL_RULES OFF)
+      add_subdirectory(external_dependencies/nanobind)
     endif()
 
+    # one shared nanobind runtime for all python modules (netgen, ngsolve and add-ons)
+    nanobind_build_library(nanobind FULL_ASSERTIONS)
+    set_target_properties(nanobind PROPERTIES
+      EXCLUDE_FROM_ALL FALSE
+      INTERFACE_LINK_LIBRARIES ""
+      INTERFACE_INCLUDE_DIRECTORIES "$<BUILD_INTERFACE:${NB_DIR}/include>;$<BUILD_INTERFACE:${Python3_INCLUDE_DIRS}>;$<INSTALL_INTERFACE:${NG_INSTALL_DIR_INCLUDE}>"
+      )
+    install(TARGETS nanobind ${NG_INSTALL_DIR})
+    install(DIRECTORY ${NB_DIR}/include/nanobind DESTINATION ${NG_INSTALL_DIR_INCLUDE} COMPONENT netgen_devel)
+    install(FILES ${NB_DIR}/LICENSE DESTINATION ${NG_INSTALL_DIR_INCLUDE}/nanobind COMPONENT netgen_devel)
+    install(FILES ${NB_DIR}/src/stubgen.py DESTINATION ${NG_INSTALL_DIR_PYTHON}/pyngcore COMPONENT netgen)
+
     target_compile_definitions(netgen_python INTERFACE NG_PYTHON NETGEN_PYTHON)
-    target_include_directories(netgen_python INTERFACE ${pybind11_INCLUDE_DIR} ${Python3_INCLUDE_DIRS})
-    target_include_directories(nglib PRIVATE ${pybind11_INCLUDE_DIR} ${Python3_INCLUDE_DIRS})
+    target_link_libraries(netgen_python INTERFACE nanobind)
+    target_include_directories(netgen_python INTERFACE ${Python3_INCLUDE_DIRS})
+    target_include_directories(nglib PRIVATE ${Python3_INCLUDE_DIRS})
     if(Python3_LIBRARIES AND (WIN32 OR NOT BUILD_FOR_CONDA))
         target_link_libraries(netgen_python INTERFACE ${Python3_LIBRARIES})
     endif()
-
-    if(NG_INSTALL_PYBIND)
-      install(DIRECTORY ${pybind11_INCLUDE_DIR}/pybind11 DESTINATION ${NG_INSTALL_DIR_INCLUDE} COMPONENT netgen_devel)
-      install(FILES ${pybind11_INCLUDE_DIR}/../LICENSE DESTINATION ${NG_INSTALL_DIR_INCLUDE}/pybind11 COMPONENT netgen_devel)
-    endif(NG_INSTALL_PYBIND)
 endif (USE_PYTHON)
 
 #######################################################################

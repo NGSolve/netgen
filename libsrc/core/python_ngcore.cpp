@@ -1,12 +1,42 @@
-
 #include "logging.hpp"
 #include "python_ngcore.hpp"
 
-namespace py = pybind11;
 using std::string;
 
 namespace ngcore
 {
+  namespace
+  {
+    struct NanobindInternalsRegistry
+    {
+      std::vector<nanobind::detail::nb_internals **> pointers;
+      nanobind::detail::nb_internals * value = nullptr;
+    };
+    NanobindInternalsRegistry & GetNanobindInternalsRegistry ()
+    {
+      static NanobindInternalsRegistry reg;
+      return reg;
+    }
+  }
+
+  void RegisterNanobindInternals (nanobind::detail::nb_internals ** p)
+  {
+    auto & reg = GetNanobindInternalsRegistry();
+    for (auto q : reg.pointers)
+      if (q == p) return;
+    reg.pointers.push_back(p);
+    if (reg.value)
+      *p = reg.value;
+  }
+
+  void SetNanobindInternals (nanobind::detail::nb_internals * value)
+  {
+    auto & reg = GetNanobindInternalsRegistry();
+    reg.value = value;
+    for (auto p : reg.pointers)
+      *p = value;
+  }
+
   bool ngcore_have_numpy = false;
   bool parallel_pickling = false;   // collective pickling is deprecated, see Mesh.Gather
 
@@ -44,40 +74,38 @@ namespace ngcore
   // registered type of the object, or of its nearest registered base class
   std::any CastPyToAny(py::object& obj)
   {
-    for (auto cls : py::type::of(obj).attr("__mro__"))
+    for (auto cls : obj.type().attr("__mro__"))
       {
-        auto tinfo = py::detail::get_type_info((PyTypeObject*)cls.ptr());
-        if (!tinfo) continue;
-        if (auto c = detail::FindPyArchiveCasters(*tinfo->cpptype))
+        if (!py::type_check(cls)) continue;
+        if (auto c = detail::FindPyArchiveCasters(py::type_info(cls)))
           return c->py_to_any(obj);
       }
-    throw Exception("Class " + std::string(py::str(py::type::of(obj))) +
+    throw Exception("Class " + PyStr(obj.type()) +
                     " is not registered for std::any conversion, call RegisterPyArchiveCaster<T>()");
   }
-  
-  void SetFlag(Flags &flags, string s, py::object value) 
+
+  void SetFlag(Flags &flags, string s, py::object value)
   {
     if (py::isinstance<py::dict>(value))
-      {             
+      {
         Flags nested_flags;
-        for(auto item : value.cast<py::dict>())
-          SetFlag(nested_flags, py::str(item.first).cast<string>(),
-                  item.second.cast<py::object>());
+        for(auto item : py::borrow<py::dict>(value))
+          SetFlag(nested_flags, PyStr(item.first), py::borrow(item.second));
         flags.SetFlag(s, nested_flags);
         return;
       }
     else if (py::isinstance<py::bool_>(value))
-      flags.SetFlag(s, value.cast<bool>());
+      flags.SetFlag(s, py::cast<bool>(value));
     else if (py::isinstance<py::float_>(value))
-      flags.SetFlag(s, value.cast<double>());
+      flags.SetFlag(s, py::cast<double>(value));
     else if (py::isinstance<py::int_>(value))
-      flags.SetFlag(s, double(value.cast<int>()));
+      flags.SetFlag(s, double(py::cast<int>(value)));
     else if (py::isinstance<py::str>(value))
-      flags.SetFlag(s, value.cast<string>());
+      flags.SetFlag(s, py::cast<string>(value));
     else if (py::isinstance<py::list>(value))
-      {             
-        auto vdl = py::cast<py::list>(value);
-        if (py::len(vdl) > 0)
+      {
+        auto vdl = py::borrow<py::list>(value);
+        if (vdl.size() > 0)
           {
             if(py::isinstance<py::float_>(vdl[0]) || py::isinstance<py::int_>(vdl[0]))
               flags.SetFlag(s, makeCArray<double>(vdl));
@@ -85,23 +113,12 @@ namespace ngcore
               flags.SetFlag(s, makeCArray<string>(vdl));
             else
               {
-                /*
-                Array<std::any> sta;
-                for (auto el : vdl)
-                  // sta.Append(CastPyToAny(dynamic_cast<py::object&>(el)));
-                  {
-                    auto obj = py::reinterpret_borrow<py::object>(el);
-                    sta.Append(CastPyToAny(obj));
-                  }
-                */
                 std::vector<std::any> sta;
                 for (auto el : vdl)
-                  // sta.Append(CastPyToAny(dynamic_cast<py::object&>(el)));
                   {
-                    auto obj = py::reinterpret_borrow<py::object>(el);
+                    auto obj = py::borrow(el);
                     sta.push_back(CastPyToAny(obj));
                   }
-                
                 flags.SetFlag(s, sta);
               }
           }
@@ -112,13 +129,13 @@ namespace ngcore
             Array<std::any> dummyany;
             flags.SetFlag(s,dummystr);
             flags.SetFlag(s,dummydbl);
-            flags.SetFlag(s,dummyany);            
+            flags.SetFlag(s,dummyany);
           }
       }
     else if (py::isinstance<py::tuple>(value))
       SetFlag(flags, s, py::list(value));   // same as a list
-    else if (py::hasattr(py::type::of(value), "__members__") && py::hasattr(value, "__int__"))
-      flags.SetFlag(s, double(py::int_(value).cast<int>()));   // pybind11 enum
+    else if (py::hasattr(value.type(), "__members__") && py::hasattr(value, "__int__"))
+      flags.SetFlag(s, double(int(py::int_(value))));   // enum
     else
       {
         flags.SetFlag(s, CastPyToAny(value));
@@ -133,27 +150,29 @@ namespace ngcore
     if (kwargs.contains("flags"))
       {
         logger->warn("WARNING: using flags as kwarg is deprecated{}, use the flag arguments as kwargs instead!",
-                     pyclass.is_none() ? "" : std::string(" in ") + std::string(py::str(pyclass)));
-        auto addflags = py::cast<py::dict>(kwargs["flags"]);
+                     pyclass.is_none() ? "" : std::string(" in ") + PyStr(pyclass));
+        auto addflags = py::borrow<py::dict>(kwargs["flags"]);
         for (auto item : addflags)
-          flags_dict[item.first.cast<string>().c_str()] = item.second;
+          flags_dict[item.first] = item.second;
       }
     py::dict special;
     if(!pyclass.is_none())
       {
-        auto flags_doc = pyclass.attr("__flags_doc__")();
+        py::object flags_doc = pyclass.attr("__flags_doc__")();   // dict or list of names
         for (auto item : kwargs)
-          if (!flags_doc.contains(item.first.cast<string>().c_str()) &&
-              !(item.first.cast<string>() == "flags"))
+          if (!PyContains(flags_doc, item.first) &&
+              !(py::cast<string>(item.first) == "flags"))
             logger->warn("WARNING: kwarg '{}' is an undocumented flags option for class {}, maybe there is a typo?",
-                         item.first.cast<string>(), std::string(py::str(pyclass)));
-      
+                         py::cast<string>(item.first), PyStr(pyclass));
+
         if(py::hasattr(pyclass,"__special_treated_flags__"))
-          special = pyclass.attr("__special_treated_flags__")();
+          special = py::borrow<py::dict>(pyclass.attr("__special_treated_flags__")());
+        if (!py::isinstance<py::dict>(special))
+          throw Exception("__special_treated_flags__ must return a dict");
       }
     for (auto item : kwargs)
       {
-        auto name = item.first.cast<string>();
+        auto name = py::cast<string>(item.first);
         if (name != "flags")
           {
             if(!special.contains(name.c_str()))
@@ -163,11 +182,11 @@ namespace ngcore
 
     Flags flags;
     for(auto item : flags_dict)
-      SetFlag(flags, item.first.cast<string>(), item.second.cast<py::object>());
+      SetFlag(flags, py::cast<string>(item.first), py::borrow(item.second));
 
     for (auto item : kwargs)
       {
-        auto name = item.first.cast<string>();
+        auto name = py::cast<string>(item.first);
         if (name != "flags")
           {
             if(special.contains(name.c_str()))

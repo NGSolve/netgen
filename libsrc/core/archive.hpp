@@ -778,6 +778,22 @@ namespace ngcore
       return *this;
     }
 
+    // Input only: unarchive a pointer that was archived as a plain object
+    // (exact type, default constructible) into caller provided storage.
+    // Used for in-place unpickling of python instances.
+    template <typename T>
+    void UnarchiveInPlace (T * p)
+    {
+      int nr;
+      (*this) & nr;
+      if (nr != -1)
+        throw Exception("in-place unarchiving needs a default constructible object of exact type "
+                        + Demangle(typeid(T).name()));
+      new (p) T();
+      nr2ptr.push_back(p);
+      (*this) & *p;
+    }
+
     Archive& operator&(std::tuple<>&) { return *this; }
 
     template <typename... T>

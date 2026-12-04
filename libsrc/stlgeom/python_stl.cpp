@@ -121,11 +121,11 @@ void CreateSTLParametersFromKwargs(STLParameters& stlparam, py::dict kwargs)
 }
 
 
-NGCORE_API_EXPORT void ExportSTL(py::module & m)
+NGCORE_API_EXPORT void ExportSTL(py::module_ & m)
 {
-  py::class_<STLGeometry,shared_ptr<STLGeometry>, NetgenGeometry> (m,"STLGeometry")
-    .def(py::init<>())
-    .def(py::init<>([](const string& filename, bool surface)
+  py::class_<STLGeometry, NetgenGeometry>(m, "STLGeometry")
+    .def(InitShared<STLGeometry>())
+    .def(py::new_([](const string& filename, bool surface)
                     {
                       ifstream ist(filename);
                       return shared_ptr<STLGeometry>(STLGeometry::Load(ist,
@@ -213,7 +213,7 @@ NGCORE_API_EXPORT void ExportSTL(py::module & m)
                              }
 
                            return mesh;
-                         }, py::arg("mp") = nullptr, py::arg("mesh") = nullptr,
+                         }, py::arg("mp") = nullptr, py::arg("mesh") = nullptr, py::arg("kwargs"),
          (meshingparameter_description + stlparameter_description).c_str())
     .def("Draw", FunctionPointer
          ([] (shared_ptr<STLGeometry> self)
@@ -289,7 +289,7 @@ NGCORE_API_EXPORT void ExportSTL(py::module & m)
                            },py::call_guard<py::gil_scoped_release>());
 }
 
-PYBIND11_MODULE(libstl, m) {
+NB_MODULE(libstl, m) {
   ExportSTL(m);
 }
 

@@ -54,16 +54,16 @@ static Transformation<3> global_trafo(Vec<3> (0,0,0));
 
 
 
-DLL_HEADER void ExportNetgenMeshing(py::module &m) 
+DLL_HEADER void ExportNetgenMeshing(py::module_ &m) 
 {
-  auto & ngexc = py::register_exception<NgException>(m, "NgException");
+  static auto & ngexc = *new py::exception<NgException>(m, "NgException");  // leaked, see python_ngstd.hpp
 
   // RangeException is an NgException and an IndexError
   static PyObject * range_exc =
     PyErr_NewException ("netgen.libngpy._meshing.RangeException",
                         py::make_tuple(ngexc, py::handle(PyExc_IndexError)).ptr(), nullptr);
-  m.add_object ("RangeException", range_exc);
-  py::register_exception_translator([](std::exception_ptr p)
+  m.attr("RangeException") = py::handle(range_exc);
+  py::register_exception_translator([](const std::exception_ptr & p, void *)
   {
     try {
       if(p) std::rethrow_exception(p);
@@ -92,7 +92,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
   m.def("_SetTerminate", [](bool t) { multithread.terminate = t; });
   m.def("_GetTerminate", []() { return bool(multithread.terminate); });
 
-  py::enum_<Identifications::ID_TYPE>(m,"IdentificationType")
+  py::enum_<Identifications::ID_TYPE>(m,"IdentificationType", py::is_arithmetic())
     .value("UNDEFINED", Identifications::UNDEFINED)
     .value("PERIODIC", Identifications::PERIODIC)
     .value("CLOSESURFACES", Identifications::CLOSESURFACES)
@@ -100,9 +100,9 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
     .value("OFFSET_POINT", Identifications::OFFSET_POINT)
     ;
 
-  py::implicitly_convertible<int, Identifications::ID_TYPE>();
+  
 
-  py::enum_<ELEMENT_TYPE>(m, "ElementType", "element type, its value is the 'type' column of Elements*D().NumPy()")
+  py::enum_<ELEMENT_TYPE>(m, "ElementType", py::is_arithmetic(), "element type, its value is the 'type' column of Elements*D().NumPy()")
     .value("SEGMENT", SEGMENT).value("SEGMENT3", SEGMENT3)
     .value("TRIG", TRIG).value("QUAD", QUAD).value("TRIG6", TRIG6).value("QUAD6", QUAD6).value("QUAD8", QUAD8)
     .value("TET", TET).value("TET10", TET10)
@@ -116,14 +116,14 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
     .def("__bool__", []( NGDummyArgument &self ) { return false; } )
     ;
 
-  py::class_<LocalH, shared_ptr<LocalH>>(m, "LocalH")
+  py::class_<LocalH>(m, "LocalH")
     .def("GetH", [](LocalH& self, const Point<3>& p) { return self.GetH(p); },
          py::arg("p"), "evaluate the local mesh size field at a point")
     ;
   
-  py::class_<Point<2>> (m, "Point<2>")
-    .def(py::init<double,double>())
-    .def(py::init( [] (std::pair<double,double> xy)
+  py::class_<Point<2>>(m, "Point<2>")
+    .def(InitValue<Point<2>, double,double>())
+    .def(py::new_( [] (std::pair<double,double> xy)
             {
                 return Point<2>{xy.first, xy.second};
             }))
@@ -137,12 +137,12 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
 
   py::implicitly_convertible<py::tuple, Point<2>>();
 
-  py::class_<Point<3>> (m, "Point<3>")
-    .def(py::init<double,double,double>())
-    .def(py::init([](py::tuple p)
+  py::class_<Point<3>>(m, "Point<3>")
+    .def(InitValue<Point<3>, double,double,double>())
+    .def(py::new_([](py::tuple p)
     {
-      return Point<3> { p[0].cast<double>(), p[1].cast<double>(),
-        p[2].cast<double>() };
+      return Point<3> { py::cast<double>(p[0]), py::cast<double>(p[1]),
+        py::cast<double>(p[2]) };
     }))
     .def ("__str__", &ToString<Point<3>>)
     .def(py::self-py::self)
@@ -158,7 +158,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
   m.def("Pnt", [](double x, double y, double z)
                { return global_trafo(Point<3>(x,y,z)); });
   m.def("Pnt", [](double x, double y) { return Point<2>(x,y); });
-  m.def("Pnt", [](py::array_t<double> np_array)
+  m.def("Pnt", [](NumpyArray<double> np_array)
                {
                  int dim = np_array.size();
                  if(!(dim == 2 || dim == 3))
@@ -171,9 +171,9 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                                                        np_array.at(2))));
                });
 
-  py::class_<Vec<2>> (m, "Vec<2>")
-    .def(py::init<double,double>())
-    .def(py::init( [] (std::pair<double,double> xy)
+  py::class_<Vec<2>>(m, "Vec<2>")
+    .def(InitValue<Vec<2>, double,double>())
+    .def(py::new_( [] (std::pair<double,double> xy)
             {
                 return Vec<2>{xy.first, xy.second};
             }))
@@ -191,12 +191,12 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
 
   py::implicitly_convertible<py::tuple, Vec<2>>();
 
-  py::class_<Vec<3>> (m, "Vec<3>")
-    .def(py::init<double,double,double>())
-    .def(py::init([](py::tuple v)
+  py::class_<Vec<3>>(m, "Vec<3>")
+    .def(InitValue<Vec<3>, double,double,double>())
+    .def(py::new_([](py::tuple v)
     {
-      return Vec<3> { v[0].cast<double>(), v[1].cast<double>(),
-        v[2].cast<double>() };
+      return Vec<3> { py::cast<double>(v[0]), py::cast<double>(v[1]),
+        py::cast<double>(v[2]) };
     }))
     .def ("__str__", &ToString<Vec<3>>)
     .def(py::self==py::self)
@@ -213,27 +213,27 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
   py::implicitly_convertible<py::tuple, Vec<3>>();
 
   py::class_<Mat<3,3>>(m, "Mat33")
-    .def(py::init([](py::tuple m)
+    .def(py::new_([](py::tuple m)
     {
       if(m.size() != 9)
         throw std::length_error("Invalid dimension of input array!");
       Mat<3,3> mat;
       for(int i = 0; i < 3; i++)
         for(int j = 0; j < 3; j++)
-          mat(i,j) = m[i*3+j].cast<double>();
+          mat(i,j) = py::cast<double>(m[i*3+j]);
       return mat;
     }))
     .def("__getitem__", [](Mat<3,3>& mat, py::tuple index)
     {
       if(index.size() != 2)
         throw std::length_error("Invalid dimension of input array!");
-      return mat(index[0].cast<int>(), index[1].cast<int>());
+      return mat(py::cast<int>(index[0]), py::cast<int>(index[1]));
     })
     .def("__setitem__", [](Mat<3,3>& mat, py::tuple index, double val)
     {
       if(index.size() != 2)
         throw std::length_error("Invalid dimension of input array!");
-      mat(index[0].cast<int>(), index[1].cast<int>()) = val;
+      mat(py::cast<int>(index[0]), py::cast<int>(index[1])) = val;
     })
     .def("__str__", &ToString<Mat<3,3>>)
     ;
@@ -242,7 +242,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
 
   m.def ("Vec", FunctionPointer
            ([] (double x, double y, double z) { return global_trafo(Vec<3>(x,y,z)); }));
-  m.def("Vec", [](py::array_t<double> np_array)
+  m.def("Vec", [](NumpyArray<double> np_array)
                {
                  int dim = np_array.size();
                  if(!(dim == 2 || dim == 3))
@@ -258,13 +258,13 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
   m.def ("Vec", FunctionPointer
            ([] (double x, double y) { return Vec<2>(x,y); }));
 
-  py::class_<Transformation<3>> (m, "Trafo")
+  py::class_<Transformation<3>>(m, "Trafo")
     .def(py::init<Vec<3>>(), "a translation")
     .def(py::init<Point<3>,Vec<3>,double>(), "a rotation given by point on axes, direction of axes, angle")
     .def("__mul__", [](Transformation<3> a, Transformation<3> b)->Transformation<3>
          { Transformation<3> res; res.Combine(a,b); return res; })
     .def("__call__", [] (Transformation<3> trafo, Point<3> p) { return trafo(p); })
-    .def_property("mat", &Transformation<3>::GetMatrix,
+    .def_prop_rw("mat", &Transformation<3>::GetMatrix,
                   [](Transformation<3>& self, const Mat<3,3>& mat)
                   {
                     self.GetMatrix() = mat;
@@ -297,25 +297,25 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
 
   
   py::class_<PointIndex>(m, "PointId")
-    .def(py::init([](int nr) { return PointIndex::FromNr0(nr-PointIndex::BASE); }), py::arg("nr"), "from raw index (base-dependent), prefer nr0= / nr1=")
-    .def(py::init([](int nr0) { return PointIndex(PointIndex::FromNr0(nr0)); }), py::kw_only(), py::arg("nr0"), "from 0-based point number")
-    .def(py::init([](int nr1) { return PointIndex::FromNr1(nr1); }), py::kw_only(), py::arg("nr1"), "from 1-based point number")
+    .def(py::new_([](int nr) { return PointIndex::FromNr0(nr-PointIndex::BASE); }), py::arg("nr"), "from raw index (base-dependent), prefer nr0= / nr1=")
+    .def(py::new_([](int nr0) { return PointIndex(PointIndex::FromNr0(nr0)); }), py::kw_only(), py::arg("nr0"), "from 0-based point number")
+    .def(py::new_([](int nr1) { return PointIndex::FromNr1(nr1); }), py::kw_only(), py::arg("nr1"), "from 1-based point number")
     .def("__repr__", &ToString<PointIndex>)
     .def("__str__", &ToString<PointIndex>)
-    .def_property_readonly("nr", [](PointIndex pi) { return pi.Nr0()+PointIndex::BASE; }, "raw index (base-dependent), prefer nr0 / nr1")
-    .def_property_readonly("nr0", [](PointIndex pi) { return pi.Nr0(); }, "0-based point number")
-    .def_property_readonly("nr1", [](PointIndex pi) { return pi.Nr1(); }, "1-based point number")
-    .def_property_readonly_static("base", [](py::object) { return PointIndex::BASE; }, "raw index of the first point")
+    .def_prop_ro("nr", [](PointIndex pi) { return pi.Nr0()+PointIndex::BASE; }, "raw index (base-dependent), prefer nr0 / nr1")
+    .def_prop_ro("nr0", [](PointIndex pi) { return pi.Nr0(); }, "0-based point number")
+    .def_prop_ro("nr1", [](PointIndex pi) { return pi.Nr1(); }, "1-based point number")
+    .def_prop_ro_static("base", [](py::object) { return PointIndex::BASE; }, "raw index of the first point")
     .def("__eq__" , FunctionPointer( [](PointIndex &self, PointIndex &other)
                   { return self == other; }) )
     .def("__hash__" , FunctionPointer( [](PointIndex &self ) { return self.Nr1(); }) )
     ;
 
   py::class_<ElementIndex>(m, "ElementId3D")
-    .def(py::init([](int i) { return ElementIndex::FromNr0(i); }))
+    .def(py::new_([](int i) { return ElementIndex::FromNr0(i); }))
     .def("__repr__", &ToString<ElementIndex>)
     .def("__str__", &ToString<ElementIndex>)
-    .def_property_readonly("nr", [](ElementIndex &self) { return self.Nr0(); })
+    .def_prop_ro("nr", [](ElementIndex &self) { return self.Nr0(); })
     .def("__eq__" , FunctionPointer( [](ElementIndex &self, ElementIndex &other)
                   { return self==other; }) )
     .def("__hash__" , FunctionPointer( [](ElementIndex &self ) { return self.Nr0(); }) )
@@ -323,30 +323,30 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
 
 
   py::class_<SurfaceElementIndex>(m, "ElementId2D")
-    .def(py::init([](int i) { return SurfaceElementIndex::FromNr0(i); }))
+    .def(py::new_([](int i) { return SurfaceElementIndex::FromNr0(i); }))
     .def("__repr__", &ToString<SurfaceElementIndex>)
     .def("__str__", &ToString<SurfaceElementIndex>)
-    .def_property_readonly("nr", [](SurfaceElementIndex &self) { return self.Nr0(); })
+    .def_prop_ro("nr", [](SurfaceElementIndex &self) { return self.Nr0(); })
     .def("__eq__" , FunctionPointer( [](SurfaceElementIndex &self, SurfaceElementIndex &other)
                   { return self==other; }) )
     .def("__hash__" , FunctionPointer( [](SurfaceElementIndex &self ) { return self.Nr0(); }) )
     ;
 
   py::class_<SegmentIndex>(m, "ElementId1D")
-    .def(py::init([](int i) { return SegmentIndex::FromNr0(i); }))
+    .def(py::new_([](int i) { return SegmentIndex::FromNr0(i); }))
     .def("__repr__", &ToString<SegmentIndex>)
     .def("__str__", &ToString<SegmentIndex>)
-    .def_property_readonly("nr", [](SegmentIndex &self) { return self.Nr0(); })
+    .def_prop_ro("nr", [](SegmentIndex &self) { return self.Nr0(); })
     .def("__eq__" , FunctionPointer( [](SegmentIndex &self, SegmentIndex &other)
                   { return self==other; }) )
     .def("__hash__" , FunctionPointer( [](SegmentIndex &self ) { return self.Nr0(); }) )
     ;
 
   py::class_<PointElementIndex>(m, "ElementId0D")
-    .def(py::init([](int i) { return PointElementIndex::FromNr0(i); }))
+    .def(py::new_([](int i) { return PointElementIndex::FromNr0(i); }))
     .def("__repr__", &ToString<PointElementIndex>)
     .def("__str__", &ToString<PointElementIndex>)
-    .def_property_readonly("nr", [](PointElementIndex &self) { return self.Nr0(); })
+    .def_prop_ro("nr", [](PointElementIndex &self) { return self.Nr0(); })
     .def("__eq__" , FunctionPointer( [](PointElementIndex &self, PointElementIndex &other)
                   { return self==other; }) )
     .def("__hash__" , FunctionPointer( [](PointElementIndex &self ) { return self.Nr0(); }) )
@@ -355,16 +355,16 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
 
 
   /*  
-  py::class_<Point<3>> ("Point")
+  py::class_<Point<3>>("Point")
     .def(py::init<double,double,double>())
     ;
   */
 
-  py::class_<MeshPoint /* ,py::bases<Point<3>> */ >(m, "MeshPoint")
+  py::class_<MeshPoint /* ,py::bases<Point<3>> */>(m, "MeshPoint")
     .def(py::init<Point<3>>())
     .def("__str__", &ToString<MeshPoint>)
     .def("__repr__", &ToString<MeshPoint>)
-    .def_property_readonly("p", [](const MeshPoint & self)
+    .def_prop_ro("p", [](const MeshPoint & self)
                            {
                              py::list l;
                              l.append ( py::cast(self[0]) );
@@ -382,26 +382,26 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
               throw py::index_error();
           self(index) = val;
     })
-    .def_property("singular",
+    .def_prop_rw("singular",
                   [](const MeshPoint & pnt) { return pnt.Singularity(); },
                   [](MeshPoint & pnt, double sing) { pnt.Singularity(sing); })
     ;
 
   py::class_<ElementRef>(m, "Element3DRef", "handle to a volume element stored in a mesh")
     .def("__repr__", [] (const ElementRef & self) { return ToString(self); })
-    .def_property_readonly("type", &ElementRef::GetType)
-    .def_property("index", [](const ElementRef & self) { return self.GetIndex().Nr1(); }, [](ElementRef & self, int i) { self.SetIndex(VolumeRegionIndex::FromNr1(i)); })
-    .def_property("curved", &ElementRef::IsCurved, &ElementRef::SetCurved)
-    .def_property("refine", [] (const ElementRef & self) { return bool(self.TestRefinementFlag()); },
+    .def_prop_ro("type", &ElementRef::GetType)
+    .def_prop_rw("index", [](const ElementRef & self) { return self.GetIndex().Nr1(); }, [](ElementRef & self, int i) { self.SetIndex(VolumeRegionIndex::FromNr1(i)); })
+    .def_prop_rw("curved", &ElementRef::IsCurved, &ElementRef::SetCurved)
+    .def_prop_rw("refine", [] (const ElementRef & self) { return bool(self.TestRefinementFlag()); },
                   [] (ElementRef & self, bool refine) { self.SetRefinementFlag(refine); })
-    .def_property_readonly("vertices", [] (const ElementRef & self) -> py::list
+    .def_prop_ro("vertices", [] (const ElementRef & self) -> py::list
                            {
                              py::list li;
                              for (int i = 0; i < self.GetNV(); i++)
                                li.append (py::cast(self[i]));
                              return li;
                            })
-    .def_property_readonly("points", [] (const ElementRef & self) -> py::list
+    .def_prop_ro("points", [] (const ElementRef & self) -> py::list
                            {
                              py::list li;
                              for (int i = 0; i < self.GetNP(); i++)
@@ -411,7 +411,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
     ;
 
   py::class_<Element, ElementRef>(m, "Element3D")
-    .def(py::init([](int index, std::vector<PointIndex> vertices)
+    .def(py::new_([](int index, std::vector<PointIndex> vertices)
                   {
                     int np = vertices.size();
                     ELEMENT_TYPE et;
@@ -439,11 +439,11 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
           py::arg("index")=1,py::arg("vertices"),
          "create volume element"
          )
-    .def(py::init([] (const ElementRef & el) { return new Element(el); }), "copy of a stored element")
+    .def(py::new_([] (const ElementRef & el) { return new Element(el); }), "copy of a stored element")
     ;
   py::implicitly_convertible<ElementRef, Element>();
 
-  py::class_<T_VOLELEMENTS> (m, "VolumeElementArray", py::buffer_protocol())
+  py::class_<T_VOLELEMENTS>(m, "VolumeElementArray", PyBufferProtocol<T_VOLELEMENTS>())
     .def ("__len__", [] (T_VOLELEMENTS & self) { return self.Size(); })
     .def ("__getitem__",
           [] (T_VOLELEMENTS & self, ElementIndex i) -> ElementRef
@@ -471,34 +471,36 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
             for (auto el : self) str << el << endl;
             return str.str();
           })
-    .def_buffer ([] (T_VOLELEMENTS & self)
+    .def(PyBufferDef([] (T_VOLELEMENTS & self)
                  {
-                   return py::buffer_info (self.Data(), 1, "B", 1,
+                   return PyBuffer(self.Data(), 1, "B", 1,
                                            { std::ptrdiff_t(self.Size()*self.Stride()) }, { std::ptrdiff_t(1) });
-                 })
+                 }))
     .def ("NumPy", [] (py::object self)
           {
-            auto & els = self.cast<T_VOLELEMENTS&>();
+            auto & els = py::cast<T_VOLELEMENTS&>(self);
             py::list names, formats, offsets;
-            auto add = [&] (const char * name, py::dtype format, std::ptrdiff_t offset)
+            auto np = py::module_::import_("numpy");
+            auto add = [&] (const char * name, py::object format, std::ptrdiff_t offset)
             { names.append (name); formats.append (format); offsets.append (offset); };
-            add ("nodes", py::dtype ("(" + ToString(els.Width()) + ",)i4"), els.GetLayout().offset[0]);
-            add ("index", py::dtype ("i4"), offsetof(ElementHeader, index));
-            add ("type", py::dtype ("u1"), offsetof(ElementHeader, typ));
-            add ("refine", py::dtype ("?"), offsetof(ElementHeader, refflag));
-            add ("curved", py::dtype ("?"), offsetof(ElementHeader, is_curved));
-            py::dtype dt (names, formats, offsets, els.Stride());
-            return py::module::import("numpy").attr("frombuffer")(self, dt);
+            add ("nodes", np.attr("dtype")("(" + ToString(els.Width()) + ",)i4"), els.GetLayout().offset[0]);
+            add ("index", np.attr("dtype")("i4"), offsetof(ElementHeader, index));
+            add ("type", np.attr("dtype")("u1"), offsetof(ElementHeader, typ));
+            add ("refine", np.attr("dtype")("?"), offsetof(ElementHeader, refflag));
+            add ("curved", np.attr("dtype")("?"), offsetof(ElementHeader, is_curved));
+            py::dict spec;
+            spec["names"] = names; spec["formats"] = formats; spec["offsets"] = offsets; spec["itemsize"] = els.Stride();
+            return np.attr("frombuffer")(self, np.attr("dtype")(spec));
           })
     ;
 
   py::class_<Element2dRef>(m, "Element2DRef", "handle to a surface element stored in a mesh")
     .def("__repr__", [] (const Element2dRef & self) { return ToString(self); })
-    .def_property_readonly("type", &Element2dRef::GetType)
-    .def_property("index", [](const Element2dRef & self) { return self.GetIndex().Nr1(); }, [](Element2dRef self, int i) { self.SetIndex(FaceRegionIndex::FromNr1(i)); })
-    .def_property("curved", &Element2dRef::IsCurved, &Element2dRef::SetCurved)
-    .def_property("refine", &Element2dRef::TestRefinementFlag, &Element2dRef::SetRefinementFlag)
-    .def_property("uv",
+    .def_prop_ro("type", &Element2dRef::GetType)
+    .def_prop_rw("index", [](const Element2dRef & self) { return self.GetIndex().Nr1(); }, [](Element2dRef self, int i) { self.SetIndex(FaceRegionIndex::FromNr1(i)); })
+    .def_prop_rw("curved", &Element2dRef::IsCurved, &Element2dRef::SetCurved)
+    .def_prop_rw("refine", &Element2dRef::TestRefinementFlag, &Element2dRef::SetRefinementFlag)
+    .def_prop_rw("uv",
                   [](const Element2dRef & self) {
                     std::vector<std::array<double,2>> uv(self.GetNP());
                     for (int i = 0; i < uv.size(); i++)
@@ -520,14 +522,14 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                         self.GeomInfo()[i] = gi;
                       }
                   })
-    .def_property_readonly("geominfo", [](const Element2dRef & self) -> py::list
+    .def_prop_ro("geominfo", [](const Element2dRef & self) -> py::list
     {
       py::list li;
       for (const auto &pgi : self.GeomInfo())
         li.append(py::make_tuple(pgi.trignum, pgi.u, pgi.v));
       return li;
     })
-    .def_property_readonly("vertices",
+    .def_prop_ro("vertices",
                   FunctionPointer([](const Element2dRef & self) -> py::list
                                   {
                                     py::list li;
@@ -535,7 +537,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                                       li.append(py::cast(self[i]));
                                     return li;
                                   }))
-    .def_property_readonly("points", 
+    .def_prop_ro("points", 
                   FunctionPointer ([](const Element2dRef & self) -> py::list
                                    {
                                      py::list li;
@@ -546,7 +548,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
     ;
 
   py::class_<Element2d, Element2dRef>(m, "Element2D")
-    .def(py::init ([](int index, std::vector<PointIndex> vertices,
+    .def(py::new_ ([](int index, std::vector<PointIndex> vertices,
                       std::optional<std::vector<std::array<double,2>>> uv)
                    {
                      Element2d * newel = nullptr;
@@ -595,14 +597,14 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                        }
                      return newel;
                    }),
-         py::arg("index")=1,py::arg("vertices"), py::arg("uv")=std::nullopt,
+         py::arg("index")=1,py::arg("vertices"), py::arg("uv")=py::none(),
          "create surface element"
          )
-    .def(py::init([] (const Element2dRef & el) { return new Element2d(el); }), "copy of a stored element")
+    .def(py::new_([] (const Element2dRef & el) { return new Element2d(el); }), "copy of a stored element")
     ;
   py::implicitly_convertible<Element2dRef, Element2d>();
 
-  py::class_<T_SURFELEMENTS> (m, "SurfaceElementArray", py::buffer_protocol())
+  py::class_<T_SURFELEMENTS>(m, "SurfaceElementArray", PyBufferProtocol<T_SURFELEMENTS>())
     .def ("__len__", [] (T_SURFELEMENTS & self) { return self.Size(); })
     .def ("__getitem__",
           [] (T_SURFELEMENTS & self, SurfaceElementIndex i) -> Element2dRef
@@ -630,29 +632,31 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
             for (auto el : self) str << el << endl;
             return str.str();
           })
-    .def_buffer ([] (T_SURFELEMENTS & self)
+    .def(PyBufferDef([] (T_SURFELEMENTS & self)
                  {
-                   return py::buffer_info (self.Data(), 1, "B", 1,
+                   return PyBuffer(self.Data(), 1, "B", 1,
                                            { std::ptrdiff_t(self.Size()*self.Stride()) }, { std::ptrdiff_t(1) });
-                 })
+                 }))
     .def ("NumPy", [] (py::object self)
           {
-            auto & els = self.cast<T_SURFELEMENTS&>();
+            auto & els = py::cast<T_SURFELEMENTS&>(self);
             py::list names, formats, offsets;
-            auto add = [&] (const char * name, py::dtype format, std::ptrdiff_t offset)
+            auto np = py::module_::import_("numpy");
+            auto add = [&] (const char * name, py::object format, std::ptrdiff_t offset)
             { names.append (name); formats.append (format); offsets.append (offset); };
-            add ("nodes", py::dtype ("(" + ToString(els.Width()) + ",)i4"), els.GetLayout().offset[0]);
-            add ("index", py::dtype ("i4"), offsetof(Element2dHeader, index));
-            add ("type", py::dtype ("u1"), offsetof(Element2dHeader, typ));
-            add ("refine", py::dtype ("?"), offsetof(Element2dHeader, refflag));
-            add ("curved", py::dtype ("?"), offsetof(Element2dHeader, is_curved));
-            py::dtype dt (names, formats, offsets, els.Stride());
-            return py::module::import("numpy").attr("frombuffer")(self, dt);
+            add ("nodes", np.attr("dtype")("(" + ToString(els.Width()) + ",)i4"), els.GetLayout().offset[0]);
+            add ("index", np.attr("dtype")("i4"), offsetof(Element2dHeader, index));
+            add ("type", np.attr("dtype")("u1"), offsetof(Element2dHeader, typ));
+            add ("refine", np.attr("dtype")("?"), offsetof(Element2dHeader, refflag));
+            add ("curved", np.attr("dtype")("?"), offsetof(Element2dHeader, is_curved));
+            py::dict spec;
+            spec["names"] = names; spec["formats"] = formats; spec["offsets"] = offsets; spec["itemsize"] = els.Stride();
+            return np.attr("frombuffer")(self, np.attr("dtype")(spec));
           })
     ;
 
   py::class_<Segment>(m, "Element1D")
-    .def(py::init([](py::list vertices, py::list surfaces, int index, int edgenr,
+    .def(py::new_([](py::list vertices, py::list surfaces, int index, int edgenr,
                      py::list trignums)
                   {
                     Segment * newel = new Segment();
@@ -675,8 +679,8 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
          "create segment element"
          )
     .def("__repr__", &ToString<Segment>)
-    .def_property_readonly("type", &Segment::GetType)
-    .def_property_readonly("vertices", 
+    .def_prop_ro("type", &Segment::GetType)
+    .def_prop_ro("vertices", 
                   FunctionPointer ([](const Segment & self) -> py::list
                                    {
                                      py::list li;
@@ -684,7 +688,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                                        li.append (py::cast(self[i]));
                                      return li;
                                    }))
-    .def_property_readonly("points", 
+    .def_prop_ro("points", 
                   FunctionPointer ([](const Segment & self) -> py::list
                                    {
                                      py::list li;
@@ -692,13 +696,13 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                                        li.append (py::cast(self[i]));
                                      return li;
                                    }))
-    .def_property_readonly("surfaces", 
+    .def_prop_ro("surfaces", 
                   FunctionPointer ([](const Segment & self) -> py::list
                                    {
                                      throw py::attribute_error("'surfaces' removed from Segment - use mesh.EdgeDescriptor(seg.edsi).surfnr instead");
                                      return py::list();
                                    }))
-    .def_property("index",
+    .def_prop_rw("index",
                   [](const Segment &self)
                   {
                     return self.GetIndex().Nr1();
@@ -707,7 +711,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                   {
                     self.SetIndex(EdgeRegionIndex::FromNr1(index));
                   })
-    .def_property("edgenr",
+    .def_prop_rw("edgenr",
                   [](const Segment & self) -> int
                   {
                     throw py::attribute_error("'edgenr' removed from Segment - use mesh.EdgeDescriptor(seg.index).edgenr instead");
@@ -717,7 +721,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                   {
                     throw py::attribute_error("'edgenr' removed from Segment - use mesh.EdgeDescriptor(seg.index).edgenr instead");
                   })
-    .def_property("singular",
+    .def_prop_rw("singular",
                   [](const Segment & seg) -> double {
                     // singedge_left/right now live on the EdgeRegion; access via mesh.GetEdgeDescriptor(seg.edsi)
                     throw py::attribute_error("singular is now on EdgeDescriptor, use mesh.GetEdgeDescriptor(seg.edsi).SingEdgeLeft()");
@@ -733,32 +737,24 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
     // element_info tables indexed by element type, e.g. ElementNP[els.NumPy()["type"]]
     auto export_table = [&] (const char * name, const auto & table)
     {
-      py::array_t<int8_t> arr (table.size(), table.data());   // copies the constexpr table
-      arr.attr("setflags")(py::arg("write")=false);
-      m.attr(name) = arr;
+      NumpyArray<int8_t> arr (table.size(), table.data());   // copies the constexpr table
+      arr.Object().attr("setflags")(py::arg("write")=false);
+      m.attr(name) = arr.Object();
     };
     export_table ("ElementNP", element_info::np);           // number of points
     export_table ("ElementNV", element_info::nv);           // number of vertices
     export_table ("ElementNEdges", element_info::nedges);
     export_table ("ElementNFaces", element_info::nfaces);
 
-    py::detail::npy_format_descriptor<Segment>::register_dtype({
-        py::detail::field_descriptor {
-          "nodes", (pybind11::ssize_t)Segment::OffsetPnums(),
-          3 * sizeof(PointIndex),
-          py::format_descriptor<int[3]>::format(),
-          py::detail::npy_format_descriptor<int[3]>::dtype() },
-        // index is 1-based (0 = invalid)
-        py::detail::field_descriptor {
-          "index", (pybind11::ssize_t)Segment::OffsetIndex(), sizeof(int),
-          py::format_descriptor<int>::format(),
-          py::detail::npy_format_descriptor<int>::dtype() },
-
-      });
+    if (ngcore_have_numpy)
+      RegisterNumpyDtype<Segment>({
+          { "nodes", py::module_::import_("numpy").attr("dtype")("(3,)i4"), Segment::OffsetPnums() },
+          // index is 1-based (0 = invalid)
+          { "index", NumpyDtype<int>(), Segment::OffsetIndex() } });
   }
 
   py::class_<Element0d>(m, "Element0D")
-    .def(py::init([](PointIndex vertex, int index)
+    .def(py::new_([](PointIndex vertex, int index)
                   {
                     Element0d * instance = new Element0d;
                     instance->pnum = vertex;
@@ -770,10 +766,10 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
          "create point element"
          )
     .def("__repr__", &ToString<Element0d>)
-    .def_property("index",
+    .def_prop_rw("index",
                   [](const Element0d & self) { return self.GetIndex().Nr1(); },
                   [](Element0d & self, int index) { self.SetIndex(VertexRegionIndex::FromNr1(index)); })
-    .def_property_readonly("vertices", 
+    .def_prop_ro("vertices", 
                   FunctionPointer ([](const Element0d & self) -> py::list
                                    {
                                      py::list li;
@@ -787,8 +783,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
 
 
   py::class_<FaceRegion>(m, "FaceDescriptor")
-    .def(py::init<const FaceRegion&>())
-    .def(py::init([](int surfnr, int domin, int domout, int bc)
+    .def(py::new_([](int surfnr, int domin, int domout, int bc)
                   {
                     FaceRegion * instance = new FaceRegion();
                     instance->SetSurfNr(surfnr);
@@ -802,20 +797,22 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
          py::arg("domout")=py::int_(0),
          py::arg("bc")=py::int_(0),
          "create facedescriptor")
+    .def(InitValue<FaceRegion, const FaceRegion&>())
+    
     .def("__str__", &ToString<FaceRegion>)
     .def("__repr__", &ToString<FaceRegion>)
-    .def_property("surfnr", &FaceRegion::SurfNr, &FaceRegion::SetSurfNr)
-    .def_property("domin", &FaceRegion::DomainIn, &FaceRegion::SetDomainIn)
-    .def_property("domout", &FaceRegion::DomainOut, &FaceRegion::SetDomainOut)
-    .def_property("domin_singular", &FaceRegion::DomainInSingular, &FaceRegion::SetDomainInSingular)
-    .def_property("domout_singular", &FaceRegion::DomainOutSingular, &FaceRegion::SetDomainOutSingular)
+    .def_prop_rw("surfnr", &FaceRegion::SurfNr, &FaceRegion::SetSurfNr)
+    .def_prop_rw("domin", &FaceRegion::DomainIn, &FaceRegion::SetDomainIn)
+    .def_prop_rw("domout", &FaceRegion::DomainOut, &FaceRegion::SetDomainOut)
+    .def_prop_rw("domin_singular", &FaceRegion::DomainInSingular, &FaceRegion::SetDomainInSingular)
+    .def_prop_rw("domout_singular", &FaceRegion::DomainOutSingular, &FaceRegion::SetDomainOutSingular)
 
-    .def_property("bc", &FaceRegion::BCProperty, &FaceRegion::SetBCProperty)
-    .def_property("bcname",
+    .def_prop_rw("bc", &FaceRegion::BCProperty, &FaceRegion::SetBCProperty)
+    .def_prop_rw("bcname",
                   [](FaceRegion & self) -> string { return self.GetBCName(); },
                   [](FaceRegion & self, string name) { self.SetBCName(name); }
                   )
-    .def_property("color",
+    .def_prop_rw("color",
                   [](const FaceRegion& self)
                   {
                     auto sc = self.SurfColour();
@@ -832,7 +829,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                     self.SetSurfColour(sc);
                   }
                   )
-    .def_property("transparency",
+    .def_prop_rw("transparency",
                   [](const FaceRegion& self)
                   {
                     return self.SurfColour()[3];
@@ -854,8 +851,8 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
              ", domout=" + to_string(self.DomainOut()) +
              ", name=" + self.GetName() + ")";
     })
-    .def_property("edgenr", &EdgeRegion::EdgeNr, &EdgeRegion::SetEdgeNr)
-    .def_property("surfnr",
+    .def_prop_rw("edgenr", &EdgeRegion::EdgeNr, &EdgeRegion::SetEdgeNr)
+    .def_prop_rw("surfnr",
                   [](const EdgeRegion & self) {
                     return py::make_tuple(self.SurfNr(0), self.SurfNr(1));
                   },
@@ -863,41 +860,41 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                     self.SetSurfNr(0, py::cast<int>(s[0]));
                     self.SetSurfNr(1, py::cast<int>(s[1]));
                   })
-    .def_property("name", &EdgeRegion::GetName, &EdgeRegion::SetName)
-    .def_property("singedge_left", &EdgeRegion::SingEdgeLeft, &EdgeRegion::SetSingEdgeLeft)
-    .def_property("singedge_right", &EdgeRegion::SingEdgeRight, &EdgeRegion::SetSingEdgeRight)
-    .def_property("tlosurf", &EdgeRegion::TLOSurface, &EdgeRegion::SetTLOSurface)
-    .def_property("domin", &EdgeRegion::DomainIn, &EdgeRegion::SetDomainIn)
-    .def_property("domout", &EdgeRegion::DomainOut, &EdgeRegion::SetDomainOut)
-    .def_property("index", [](const EdgeRegion & self) { return self.GetIndex().Nr1(); }, [](EdgeRegion & self, int i) { self.SetIndex(FaceRegionIndex::FromNr1(i)); })
-    .def_property("fdindex", [](const EdgeRegion & self) { return self.GetIndex().Nr1(); }, [](EdgeRegion & self, int i) { self.SetIndex(FaceRegionIndex::FromNr1(i)); })
+    .def_prop_rw("name", &EdgeRegion::GetName, &EdgeRegion::SetName)
+    .def_prop_rw("singedge_left", &EdgeRegion::SingEdgeLeft, &EdgeRegion::SetSingEdgeLeft)
+    .def_prop_rw("singedge_right", &EdgeRegion::SingEdgeRight, &EdgeRegion::SetSingEdgeRight)
+    .def_prop_rw("tlosurf", &EdgeRegion::TLOSurface, &EdgeRegion::SetTLOSurface)
+    .def_prop_rw("domin", &EdgeRegion::DomainIn, &EdgeRegion::SetDomainIn)
+    .def_prop_rw("domout", &EdgeRegion::DomainOut, &EdgeRegion::SetDomainOut)
+    .def_prop_rw("index", [](const EdgeRegion & self) { return self.GetIndex().Nr1(); }, [](EdgeRegion & self, int i) { self.SetIndex(FaceRegionIndex::FromNr1(i)); })
+    .def_prop_rw("fdindex", [](const EdgeRegion & self) { return self.GetIndex().Nr1(); }, [](EdgeRegion & self, int i) { self.SetIndex(FaceRegionIndex::FromNr1(i)); })
 
     ;
 
   py::implicitly_convertible< int, SurfaceElementIndex>();
-  PYBIND11_NUMPY_DTYPE(SurfaceElementIndex, i);
+  if (ngcore_have_numpy) RegisterNumpyDtype<SurfaceElementIndex>({ { "i", NumpyDtype<int>(), 0 } });
   ExportArray<SurfaceElementIndex, SurfaceElementIndex>(m);
   
   py::implicitly_convertible< int, ElementIndex>();
-  PYBIND11_NUMPY_DTYPE(ElementIndex, i);
+  if (ngcore_have_numpy) RegisterNumpyDtype<ElementIndex>({ { "i", NumpyDtype<int>(), 0 } });
   ExportArray<ElementIndex, ElementIndex>(m);
   
   ExportArray<Segment,SegmentIndex>(m);
   ExportArray<Element0d, PointElementIndex>(m);
   ExportArray<MeshPoint,PointIndex>(m);
   py::class_<FaceRegionIndex>(m, "FaceDescriptorIndex")
-    .def(py::init([](int nr0) { return FaceRegionIndex::FromNr0(nr0); }), py::arg("nr0"), "from 0-based position")
+    .def(py::new_([](int nr0) { return FaceRegionIndex::FromNr0(nr0); }), py::arg("nr0"), "from 0-based position")
     .def("__repr__", &ToString<FaceRegionIndex>)
     .def("__int__", [](FaceRegionIndex i) { return i.Nr1(); })
-    .def_property_readonly("nr0", [](FaceRegionIndex i) { return i.Nr0(); })
-    .def_property_readonly("nr1", [](FaceRegionIndex i) { return i.Nr1(); });
+    .def_prop_ro("nr0", [](FaceRegionIndex i) { return i.Nr0(); })
+    .def_prop_ro("nr1", [](FaceRegionIndex i) { return i.Nr1(); });
   py::implicitly_convertible<int, FaceRegionIndex>();
   py::class_<EdgeRegionIndex>(m, "EdgeDescriptorIndex")
-    .def(py::init([](int nr0) { return EdgeRegionIndex::FromNr0(nr0); }), py::arg("nr0"), "from 0-based position")
+    .def(py::new_([](int nr0) { return EdgeRegionIndex::FromNr0(nr0); }), py::arg("nr0"), "from 0-based position")
     .def("__repr__", &ToString<EdgeRegionIndex>)
     .def("__int__", [](EdgeRegionIndex i) { return i.Nr1(); })
-    .def_property_readonly("nr0", [](EdgeRegionIndex i) { return i.Nr0(); })
-    .def_property_readonly("nr1", [](EdgeRegionIndex i) { return i.Nr1(); });
+    .def_prop_ro("nr0", [](EdgeRegionIndex i) { return i.Nr0(); })
+    .def_prop_ro("nr1", [](EdgeRegionIndex i) { return i.Nr1(); });
   py::implicitly_convertible<int, EdgeRegionIndex>();
   ExportArray<FaceRegion, FaceRegionIndex>(m);
   ExportArray<EdgeRegion, EdgeRegionIndex>(m);
@@ -924,37 +921,34 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
 
   py::class_<PointGeomInfo>(m, "PointGeomInfo")
     .def(py::init<>())
-    .def_readwrite("trignum", &PointGeomInfo::trignum)
-    .def_readwrite("u", &PointGeomInfo::u)
-    .def_readwrite("v", &PointGeomInfo::v)
+    .def_rw("trignum", &PointGeomInfo::trignum)
+    .def_rw("u", &PointGeomInfo::u)
+    .def_rw("v", &PointGeomInfo::v)
   ;
 
   py::class_<EdgePointGeomInfo>(m, "EdgePointGeomInfo")
     .def(py::init<>())
-    .def_readwrite("dist", &EdgePointGeomInfo::dist)
-    .def_property("u", [](EdgePointGeomInfo &self) { return self.gi.u; }, [](EdgePointGeomInfo &self, double val) { self.gi.u = val; })
-    .def_property("v", [](EdgePointGeomInfo &self) { return self.gi.v; }, [](EdgePointGeomInfo &self, double val) { self.gi.v = val; })
+    .def_rw("dist", &EdgePointGeomInfo::dist)
+    .def_prop_rw("u", [](EdgePointGeomInfo &self) { return self.gi.u; }, [](EdgePointGeomInfo &self, double val) { self.gi.u = val; })
+    .def_prop_rw("v", [](EdgePointGeomInfo &self) { return self.gi.v; }, [](EdgePointGeomInfo &self, double val) { self.gi.v = val; })
   ;
 
   class NetgenGeometryTrampoline : public NetgenGeometry {
     public:
-      using NetgenGeometry::NetgenGeometry;
-      NetgenGeometryTrampoline() : NetgenGeometry()
-          {
-            static_assert( sizeof(NetgenGeometry)==sizeof(NetgenGeometryTrampoline), "Size of NetgenGeometry and NetgenGeometryTrampoline differ");
-          }
+      NB_TRAMPOLINE(NetgenGeometry);
+      NetgenGeometryTrampoline() : NetgenGeometry() { }
 
       Vec<3> GetNormal (int surfind, const Point<3> &p, const PointGeomInfo *gi) const override {
         py::gil_scoped_acquire gil;
-        if (auto overload = pybind11::get_overload(this, "GetNormal"))
+        if (auto overload = PyGetOverride(nb_trampoline, "GetNormal"))
           return py::cast<Vec<3>> (overload(surfind, p, gi));
         else
             throw Exception ("GetNormal not implemented");
       }
       PointGeomInfo ProjectPoint(int surfind, Point<3> & p) const override {
         py::gil_scoped_acquire gil;
-        if (auto overload = pybind11::get_overload(this, "ProjectPoint"))
-          return py::cast<PointGeomInfo> (overload(surfind, py::cast(p, py::return_value_policy::reference)));
+        if (auto overload = PyGetOverride(nb_trampoline, "ProjectPoint"))
+          return py::cast<PointGeomInfo> (overload(surfind, py::cast(p, py::rv_policy::reference)));
         else
             throw Exception ("ProjectPoint not implemented");
       }
@@ -962,20 +956,20 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
       void ProjectPointEdge(int surfind, int surfind2, Point<3> & p,
                                     EdgePointGeomInfo* gi = nullptr, int edgenr = -1) const override {
         py::gil_scoped_acquire gil;
-        if (auto overload = pybind11::get_overload(this, "ProjectPointEdge"))
+        if (auto overload = PyGetOverride(nb_trampoline, "ProjectPointEdge"))
           overload(surfind, surfind2,
-              py::cast(p, py::return_value_policy::reference),
-              py::cast(gi, py::return_value_policy::reference));
+              py::cast(p, py::rv_policy::reference),
+              py::cast(gi, py::rv_policy::reference));
         throw Exception ("ProjectPointEdge not implemented");
       }
 
       bool ProjectPointGI(int surfind, Point<3> & p,
                                   PointGeomInfo & gi) const override {
         py::gil_scoped_acquire gil;
-        if (auto overload = pybind11::get_overload(this, "ProjectPointGI"))
+        if (auto overload = PyGetOverride(nb_trampoline, "ProjectPointGI"))
           return py::cast<bool> (overload(surfind, p, gi));
-        else if (auto overload = pybind11::get_overload(this, "ProjectPoint"))
-            return py::cast<bool> (overload(surfind, py::cast(p, py::return_value_policy::reference)));
+        else if (auto overload = PyGetOverride(nb_trampoline, "ProjectPoint"))
+            return py::cast<bool> (overload(surfind, py::cast(p, py::rv_policy::reference)));
         else
             throw Exception ("Neither ProjectPointGI nor ProjectPoint implemented");
       }
@@ -983,8 +977,8 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
       bool CalcPointGeomInfo(int surfind, PointGeomInfo& gi,
                                      const Point<3> & p3) const override {
         py::gil_scoped_acquire gil;
-        if (auto overload = pybind11::get_overload(this, "CalcPointGeomInfo"))
-          return py::cast<bool> (overload(surfind, py::cast(gi, py::return_value_policy::reference), p3));
+        if (auto overload = PyGetOverride(nb_trampoline, "CalcPointGeomInfo"))
+          return py::cast<bool> (overload(surfind, py::cast(gi, py::rv_policy::reference), p3));
         else
             throw Exception ("CalcPointGeomInfo not implemented");
       }
@@ -998,10 +992,10 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                                     EdgePointGeomInfo & newgi,
                                     int edgenr) const override {
         py::gil_scoped_acquire gil;
-        if (auto overload = pybind11::get_overload(this, "PointBetweenEdge"))
+        if (auto overload = PyGetOverride(nb_trampoline, "PointBetweenEdge"))
           overload(p1, p2, secpoint, surfi1, surfi2, ap1, ap2,
-              py::cast(newp, py::return_value_policy::reference),
-              py::cast(newgi, py::return_value_policy::reference));
+              py::cast(newp, py::rv_policy::reference),
+              py::cast(newgi, py::rv_policy::reference));
         else
             throw Exception ("PointBetweenEdge not implemented");
       }
@@ -1014,10 +1008,10 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                                 Point<3> & newp,
                                 PointGeomInfo & newgi) const override {
         py::gil_scoped_acquire gil;
-        if (auto overload = pybind11::get_overload(this, "PointBetween"))
+        if (auto overload = PyGetOverride(nb_trampoline, "PointBetween"))
           overload(p1, p2, secpoint, surfi, gi1, gi2,
-              py::cast(newp, py::return_value_policy::reference),
-              py::cast(newgi, py::return_value_policy::reference));
+              py::cast(newp, py::rv_policy::reference),
+              py::cast(newgi, py::rv_policy::reference));
         else
             throw Exception ("PointBetween not implemented");
       }
@@ -1027,7 +1021,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                                 const EdgePointGeomInfo & egi,
                                 int edgenr = -1) const override {
         py::gil_scoped_acquire gil;
-        if (auto overload = pybind11::get_overload(this, "GetTangent"))
+        if (auto overload = PyGetOverride(nb_trampoline, "GetTangent"))
           return py::cast<Vec<3>> (overload(p, surfi1, surfi2, egi));
         throw Exception ("GetTangent not implemented");
       }
@@ -1035,16 +1029,14 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
     };
 
   RegisterPyArchiveCaster<NetgenGeometry>();
-  py::class_<NetgenGeometry, shared_ptr<NetgenGeometry>, NetgenGeometryTrampoline> (m, "NetgenGeometry", py::dynamic_attr())
+  py::class_<NetgenGeometry, NetgenGeometryTrampoline>(m, "NetgenGeometry", py::dynamic_attr())
     .def(py::init<> ())
     .def("RestrictH", &NetgenGeometry::RestrictH)
              ;
   
   RegisterPyArchiveCaster<Mesh>();
-  py::class_<Mesh,shared_ptr<Mesh>>(m, "Mesh")
-    // .def(py::init<>("create empty mesh"))
-
-    .def(py::init( [] (int dim, NgMPI_Comm comm)
+  py::class_<Mesh>(m, "Mesh")
+    .def(py::new_( [] (int dim, NgMPI_Comm comm)
                    {
                      auto mesh = make_shared<Mesh>();
                      mesh->SetCommunicator(comm);
@@ -1055,8 +1047,10 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                    } ),
          py::arg("dim")=3, py::arg("comm")=NgMPI_Comm{}
          )
+
+    
     .def(NGSPickle<Mesh>())
-    .def_property_readonly("comm", [](const Mesh & amesh) -> NgMPI_Comm
+    .def_prop_ro("comm", [](const Mesh & amesh) -> NgMPI_Comm
                            { return amesh.GetCommunicator(); },
                            "MPI-communicator the Mesh lives in")
     /*
@@ -1070,9 +1064,9 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
           )
     */
     
-    .def_property_readonly("_timestamp", &Mesh::GetTimeStamp)
-    .def_property_readonly("ne", [](Mesh& m) { return m.GetNE(); })
-    .def_property_readonly("bounding_box", [](Mesh& m) {
+    .def_prop_ro("_timestamp", &Mesh::GetTimeStamp)
+    .def_prop_ro("ne", [](Mesh& m) { return m.GetNE(); })
+    .def_prop_ro("bounding_box", [](Mesh& m) {
           Point<3> pmin, pmax;
           m.GetBox(pmin, pmax);
           return py::make_tuple( Point<3>(pmin),Point<3>(pmax));
@@ -1250,7 +1244,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
          py::arg("filename"), py::arg("format"), export_docu.c_str(),
          py::call_guard<py::gil_scoped_release>())
     
-    .def_property("dim", &Mesh::GetDimension, &Mesh::SetDimension)
+    .def_prop_rw("dim", &Mesh::GetDimension, &Mesh::SetDimension)
 
     .def("EnablePreviewBuffer", &Mesh::EnablePreviewBuffer, py::arg("enable")=true,
          py::call_guard<py::gil_scoped_release>(),
@@ -1264,16 +1258,16 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
              py::gil_scoped_release release;
              self.TakePreview (coords, faces, reset, edges);
            }
-           py::ssize_t n = faces.size();
-           py::array_t<float> np_coords({ n, py::ssize_t(3), py::ssize_t(3) });
-           py::array_t<int32_t> np_faces(n);
-           py::array_t<int32_t> np_reset(py::ssize_t(reset.size()));
+           Py_ssize_t n = faces.size();
+           NumpyArray<float> np_coords({ n, Py_ssize_t(3), Py_ssize_t(3) });
+           NumpyArray<int32_t> np_faces(n);
+           NumpyArray<int32_t> np_reset(Py_ssize_t(reset.size()));
            std::copy (coords.begin(), coords.end(), np_coords.mutable_data());
            std::copy (faces.begin(), faces.end(), np_faces.mutable_data());
            std::copy (reset.begin(), reset.end(), np_reset.mutable_data());
            if (!with_edges)
              return py::make_tuple (np_coords, np_faces, np_reset);
-           py::array_t<uint8_t> np_edges(n);
+           NumpyArray<uint8_t> np_edges(n);
            std::copy (edges.begin(), edges.end(), np_edges.mutable_data());
            return py::make_tuple (np_coords, np_faces, np_reset, np_edges);
          }, py::arg("edges")=false,
@@ -1284,43 +1278,41 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
 
     .def("Elements3D",
          [] (Mesh & self) -> T_VOLELEMENTS & { return self.VolumeElements(); },
-         py::return_value_policy::reference_internal)
+         py::rv_policy::reference_internal)
 
     .def("Elements2D",
          [] (Mesh & self) -> T_SURFELEMENTS & { return self.SurfaceElements(); },
-         py::return_value_policy::reference_internal)
+         py::rv_policy::reference_internal)
 
     .def("Elements1D", 
          static_cast<Array<Segment, SegmentIndex>&(Mesh::*)()> (&Mesh::LineSegments),
-         py::return_value_policy::reference)
+         py::rv_policy::reference)
 
     .def("Elements0D", FunctionPointer([] (Mesh & self) -> Array<Element0d, PointElementIndex>&
                                        {
                                          return self.pointelements;
                                        } ),
-         py::return_value_policy::reference)
+         py::rv_policy::reference)
 
     .def("Points", 
          static_cast<Mesh::T_POINTS&(Mesh::*)()> (&Mesh::Points),
-         py::return_value_policy::reference)
+         py::rv_policy::reference)
 
-    .def("Coordinates", [](Mesh & self) {
-        return py::array
-          (
-           py::memoryview::from_buffer
-           (&self.Points()[IndexBASE<PointIndex>()](0), sizeof(double),
-            py::format_descriptor<double>::value,
-            { self.Points().Size(), size_t(self.GetDimension())  }, 
-            { sizeof(self.Points()[IndexBASE<PointIndex>()]), sizeof(double) } )
-           );
+    .def("Coordinates", [](py::handle self_h) {
+        Mesh & self = py::cast<Mesh&>(self_h);
+        // numpy view into the point coordinates, the mesh is kept alive by the array
+        double * data = &self.Points()[IndexBASE<PointIndex>()](0);
+        return py::ndarray<py::numpy, double, py::ndim<2>>
+          (data, { self.Points().Size(), size_t(self.GetDimension()) }, self_h,
+           { int64_t(sizeof(MeshPoint)/sizeof(double)), 1 }).cast();
       })
-    .def_property_readonly("parentelements", py::cpp_function([](Mesh & self) {
+    .def_prop_ro("parentelements", [](Mesh & self) {
       return FlatArray(self.mlparentelement);
-    }, py::keep_alive<0,1>()))
-    .def_property_readonly("parentsurfaceelements", py::cpp_function([](Mesh & self) {
-      return FlatArray(self.mlparentsurfaceelement);      
-    }, py::keep_alive<0,1>()))
-    .def_property_readonly("macromesh", [](Mesh & self) {
+    }, py::keep_alive<0,1>())
+    .def_prop_ro("parentsurfaceelements", [](Mesh & self) {
+      return FlatArray(self.mlparentsurfaceelement);
+    }, py::keep_alive<0,1>())
+    .def_prop_ro("macromesh", [](Mesh & self) {
       auto coarsemesh = make_shared<Mesh>();
       *coarsemesh = *self.coarsemesh;
       return coarsemesh;
@@ -1337,9 +1329,9 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
           return (*self.hpelements)[self.GetHpElnr(ElementIndex::FromNr0(elnr))].coarse_elnr.Nr0();
         }
       throw Exception ("MacroElementNr not implemented for dim");
-    }, py::arg("elnr"), py::arg("dim")=nullopt, "number of macro element of element number elnr")
+    }, py::arg("elnr"), py::arg("dim")=py::none(), "number of macro element of element number elnr")
     .def("FaceDescriptor", [](Mesh & self, int i) -> FaceRegion & { return self.GetFaceDescriptor(FaceRegionIndex::FromNr1(i)); },
-         py::return_value_policy::reference)
+         py::rv_policy::reference)
     .def("GetNFaceDescriptors", &Mesh::GetNFD)
 
     .def("RestrictLocalH", [](Mesh& self, const Point<3>& pnt, double maxh,
@@ -1350,13 +1342,13 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
     .def("FaceDescriptors", 
          // static_cast<Array<Element>&(Mesh::*)()> (&Mesh::FaceDescriptors),
          &Mesh::FaceDescriptors,         
-         py::return_value_policy::reference)
+         py::rv_policy::reference)
     .def("EdgeDescriptor", [](Mesh & self, int i) -> EdgeRegion& {
            return self.GetEdgeDescriptor(i);
-         }, py::arg("i"), py::return_value_policy::reference)
+         }, py::arg("i"), py::rv_policy::reference)
     .def("EdgeDescriptors",
          static_cast<Array<EdgeRegion, EdgeRegionIndex>&(Mesh::*)()>(&Mesh::EdgeDescriptors),
-         py::return_value_policy::reference)
+         py::rv_policy::reference)
     
     
     .def("GetNDomains", &Mesh::GetNDomains)
@@ -1392,11 +1384,11 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
     
 
     .def("__getitem__", [](Mesh & self, PointIndex id) -> MeshPoint & { return self[id]; },
-         py::return_value_policy::reference_internal)
+         py::rv_policy::reference_internal)
     .def("__getitem__", [](const Mesh & self, ElementIndex id) { return self[id]; })
     .def("__getitem__", [](const Mesh & self, SurfaceElementIndex id) { return self[id]; })
     .def("__getitem__", [](Mesh & self, SegmentIndex id) -> Segment & { return self[id]; },
-         py::return_value_policy::reference_internal)
+         py::rv_policy::reference_internal)
 
     .def("__setitem__", [](Mesh & self, PointIndex id, const MeshPoint & mp) { return self[id] = mp; })
     
@@ -1452,59 +1444,40 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
            self[pi].Singularity(factor);
          })
 
-    .def ("AddPoints", [](Mesh & self, py::buffer b1)
+    .def ("AddPoints", [](Mesh & self, NumpyArray<double> b)
           {
             static Timer timer("Mesh::AddPoints");
-            static Timer timercast("Mesh::AddPoints - casting");            
             RegionTimer reg(timer);
 
-            timercast.Start();
-            // casting from here: https://github.com/pybind/pybind11/issues/1908
-            auto b = b1.cast<py::array_t<double_t, py::array::c_style | py::array::forcecast>>();
-            timercast.Stop();
-            
-            py::buffer_info info = b.request();
-            // cout << "data format = " << info.format << endl;
-            if (info.ndim != 2)
+            if (b.ndim() != 2)
               throw std::runtime_error("AddPoints needs buffer of dimension 2");
-            // if (info.format != py::format_descriptor<double>::format())
-            // throw std::runtime_error("AddPoints needs buffer of type double");
-            if (info.strides[0] != sizeof(double)*info.shape[1])
-              throw std::runtime_error("AddPoints needs packed array");              
-            double * ptr = static_cast<double*> (info.ptr);
-            
-            self.Points().SetAllocSize(self.Points().Size()+info.shape[0]);
-            if (info.shape[1]==2)
-              for ([[maybe_unused]] auto i : Range(info.shape[0]))
+            double * ptr = b.data();
+            size_t np = b.shape(0), dim = b.shape(1);
+
+            self.Points().SetAllocSize(self.Points().Size()+np);
+            if (dim==2)
+              for ([[maybe_unused]] auto i : Range(np))
                 {
                   self.AddPoint (Point<3>(ptr[0], ptr[1], 0));
                   ptr += 2;
                 }
-            if (info.shape[1]==3)
-              for ([[maybe_unused]] auto i : Range(info.shape[0]))
+            if (dim==3)
+              for ([[maybe_unused]] auto i : Range(np))
                 {
                   self.AddPoint (Point<3>(ptr[0], ptr[1], ptr[2]));
                   ptr += 3;
                 }
           })
-    .def ("AddElements", [](Mesh & self, int dim, int index, py::buffer b1, int base,
+    .def ("AddElements", [](Mesh & self, int dim, int index, NumpyArray<int> b, int base,
                             bool project_geometry)
           {
             static Timer timer("Mesh::AddElements");
-            static Timer timercast("Mesh::AddElements casting");
             RegionTimer reg(timer);
 
-            timercast.Start();
-            auto b = b1.cast<py::array_t<int, py::array::c_style | py::array::forcecast>>();
-            timercast.Stop();
-            
-            py::buffer_info info = b.request();
-            if (info.ndim != 2)
+            if (b.ndim() != 2)
               throw std::runtime_error("AddElements needs buffer of dimension 2");
-            // if (info.format != py::format_descriptor<int>::format())
-            // throw std::runtime_error("AddPoints needs buffer of type int");
-
-            int * ptr = static_cast<int*> (info.ptr);
+            struct { Py_ssize_t shape[2]; } info { { Py_ssize_t(b.shape(0)), Py_ssize_t(b.shape(1)) } };
+            int * ptr = b.data();
             if (dim == 1)
               {
                 // ELEMENT_TYPE type;
@@ -1529,7 +1502,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                       }
                     
                     self.AddSegment(el);
-                    ptr += info.strides[0]/sizeof(int);
+                    ptr += info.shape[1];
                   }
               }
             if (dim == 2)
@@ -1569,7 +1542,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                           }
                       }
                     self.AddSurfaceElement (el);
-                    ptr += info.strides[0]/sizeof(int);
+                    ptr += info.shape[1];
                   }
               }
             if (dim == 3)
@@ -1594,7 +1567,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
                       el[j] = PointIndex::FromNr0(ptr[j]-base);
                     el.SetIndex(VolumeRegionIndex::FromNr1(index));
                     self.AddVolumeElement (el);
-                    ptr += info.strides[0]/sizeof(int);
+                    ptr += info.shape[1];
                   }
               }
             
@@ -1663,7 +1636,7 @@ DLL_HEADER void ExportNetgenMeshing(py::module &m)
               for (size_t i = 0; i < self.GetNRegions(dim); i++)
                 names.push_back(string(self.GetRegionName(dim, i+1)));
             return names;               
-          }, py::arg("dim")=nullopt, py::arg("codim")=nullopt)
+          }, py::arg("dim")=py::none(), py::arg("codim")=py::none())
     
     .def ("SetBCName", &Mesh::SetBCName)
     .def ("GetBCName", FunctionPointer([](Mesh & self, int bc)->string 
@@ -1771,7 +1744,7 @@ py::arg("point_tolerance") = -1.)
               py::gil_scoped_release release;
               CurvedElementQuality (self, lower, upper, bezier_depth);
             }
-            py::array_t<double> lo(lower.Size()), up(upper.Size());
+            NumpyArray<double> lo(lower.Size()), up(upper.Size());
             auto wl = lo.mutable_unchecked<1>(), wu = up.mutable_unchecked<1>();
             for (auto ei : lower.Range())
               { wl(ei.Nr0()) = lower[ei]; wu(ei.Nr0()) = upper[ei]; }
@@ -1804,7 +1777,7 @@ py::arg("point_tolerance") = -1.)
              py::gil_scoped_release gil_release;
              MeshVolume (mp, self);
              OptimizeVolume (mp, self);
-           }, py::arg("mp")=nullptr,
+           }, py::arg("mp")=nullptr, py::arg("kwargs"),
           meshingparameter_description.c_str())
 
     .def ("OptimizeVolumeMesh", [](Mesh & self, MeshingParameters* pars)
@@ -1884,25 +1857,21 @@ py::arg("point_tolerance") = -1.)
           {
             self.BuildCurvedElements(order);
           })
-    .def ("CalcElementMapping", [](Mesh & self, py::buffer refpts1, py::buffer physpts1)
+    .def ("CalcElementMapping", [](Mesh & self, NumpyArray<double> refpts, NumpyArray<double> physpts)
           {
-            auto refpts = refpts1.cast<py::array_t<double_t, py::array::c_style | py::array::forcecast>>();
-            auto physpts = physpts1.cast<py::array_t<double_t, py::array::c_style | py::array::forcecast>>();            
-            
-            py::buffer_info ref_info = refpts.request();
-            py::buffer_info phys_info = physpts.request();            
-            double * ref_ptr = static_cast<double*> (ref_info.ptr);
-            double * phys_ptr = static_cast<double*> (phys_info.ptr);
-            
-            if (ref_info.ndim != 2)
+            double * ref_ptr = refpts.data();
+            double * phys_ptr = physpts.data();
+
+            if (refpts.ndim() != 2)
               throw std::runtime_error("Reference points need buffer of dimension 2");
-            if (phys_info.ndim != 3)
+            if (physpts.ndim() != 3)
               throw std::runtime_error("Physical points need buffer of dimension 3");
+            struct { size_t shape[2]; size_t strides[1]; } ref_info { { refpts.shape(0), refpts.shape(1) }, { refpts.shape(1)*sizeof(double) } };
+            struct { size_t shape[3]; size_t strides[2]; } phys_info { { physpts.shape(0), physpts.shape(1), physpts.shape(2) },
+                                                                        { physpts.shape(1)*physpts.shape(2)*sizeof(double), physpts.shape(2)*sizeof(double) } };
 
             /*
-            cout << "ref_info.shape = " << FlatArray(2, &ref_info.shape[0]) << endl;
             cout << "ref_info.stride = " << FlatArray(2, &ref_info.strides[0]) << endl;
-            cout << "phys_info.shape = " << FlatArray(3, &phys_info.shape[0]) << endl;
             cout << "phys_info.stride = " << FlatArray(3, &phys_info.strides[0]) << endl;
             */
             
@@ -1993,9 +1962,9 @@ py::arg("point_tolerance") = -1.)
              blp.disable_curving = disable_curving;
              GenerateBoundaryLayer (self, blp);
              self.UpdateTopology();
-           }, py::arg("boundary"), py::arg("thickness"), py::arg("material")=nullopt,
+           }, py::arg("boundary"), py::arg("thickness"), py::arg("material")=py::none(),
           py::arg("domains") = ".*", py::arg("outside") = false,
-          py::arg("project_boundaries")=nullopt, py::arg("grow_edges")=true, py::arg("limit_growth_vectors") = false, py::arg("sides_keep_surfaceindex")=false,
+          py::arg("project_boundaries")=py::none(), py::arg("grow_edges")=true, py::arg("limit_growth_vectors") = false, py::arg("sides_keep_surfaceindex")=false,
           py::arg("disable_curving")=true, "Add boundary layer to mesh. see help(BoundaryLayerParameters) for details.")
 
     .def_static ("EnableTableClass", [] (string name, bool set)
@@ -2156,7 +2125,7 @@ py::arg("point_tolerance") = -1.)
                         ReadUserFormat(*mesh, filename, format);
                         return mesh;
                       }, py::arg("filename"), py::arg("format")="", import_docu.c_str());
-  py::enum_<MESHING_STEP>(m,"MeshingStep")
+  py::enum_<MESHING_STEP>(m,"MeshingStep", py::is_arithmetic())
     .value("ANALYSE", MESHCONST_ANALYSE)
     .value("MESHEDGES", MESHCONST_MESHEDGES)
     .value("MESHSURFACE", MESHCONST_OPTSURFACE)
@@ -2164,15 +2133,15 @@ py::arg("point_tolerance") = -1.)
     ;
          
   typedef MeshingParameters MP;
-  auto mp = py::class_<MP> (m, "MeshingParameters")
-    .def(py::init<>())
-            .def(py::init([](MeshingParameters* other, py::kwargs kwargs)
+  auto mp = py::class_<MP>(m, "MeshingParameters")
+    
+            .def(py::new_([](MeshingParameters* other, py::kwargs kwargs)
                   {
                     MeshingParameters mp;
                     if(other) mp = *other;
                     CreateMPfromKwargs(mp, kwargs, false);
                     return mp;
-                  }), py::arg("mp")=nullptr, meshingparameter_description.c_str())
+                  }), py::arg("mp")=nullptr, py::arg("kwargs"), meshingparameter_description.c_str())
     .def("__str__", &ToString<MP>)
     .def("RestrictH", [](MP & mp, double x, double y, double z, double h, int layer)
           {
@@ -2208,27 +2177,27 @@ py::arg("point_tolerance") = -1.)
                                                      return old;
                                                    }));
 
-  py::class_<DebugParameters> (m, "_DebugParameters")
-      .def_readwrite("debugoutput", &DebugParameters::debugoutput)
-      .def_readwrite("slowchecks", &DebugParameters::slowchecks)
-      .def_readwrite("haltsuccess", &DebugParameters::haltsuccess)
-      .def_readwrite("haltnosuccess", &DebugParameters::haltnosuccess)
-      .def_readwrite("haltlargequalclass", &DebugParameters::haltlargequalclass)
-      .def_readwrite("haltsegment", &DebugParameters::haltsegment)
-      .def_readwrite("haltnode", &DebugParameters::haltnode)
-      .def_readwrite("haltsegmentp1", &DebugParameters::haltsegmentp1)
-      .def_readwrite("haltsegmentp2", &DebugParameters::haltsegmentp2)
-      .def_readwrite("haltexistingline", &DebugParameters::haltexistingline)
-      .def_readwrite("haltoverlap", &DebugParameters::haltoverlap)
-      .def_readwrite("haltface", &DebugParameters::haltface)
-      .def_readwrite("haltfacenr", &DebugParameters::haltfacenr)
-      .def_readwrite("write_mesh_on_error", &DebugParameters::write_mesh_on_error)
+  py::class_<DebugParameters>(m, "_DebugParameters")
+      .def_rw("debugoutput", &DebugParameters::debugoutput)
+      .def_rw("slowchecks", &DebugParameters::slowchecks)
+      .def_rw("haltsuccess", &DebugParameters::haltsuccess)
+      .def_rw("haltnosuccess", &DebugParameters::haltnosuccess)
+      .def_rw("haltlargequalclass", &DebugParameters::haltlargequalclass)
+      .def_rw("haltsegment", &DebugParameters::haltsegment)
+      .def_rw("haltnode", &DebugParameters::haltnode)
+      .def_rw("haltsegmentp1", &DebugParameters::haltsegmentp1)
+      .def_rw("haltsegmentp2", &DebugParameters::haltsegmentp2)
+      .def_rw("haltexistingline", &DebugParameters::haltexistingline)
+      .def_rw("haltoverlap", &DebugParameters::haltoverlap)
+      .def_rw("haltface", &DebugParameters::haltface)
+      .def_rw("haltfacenr", &DebugParameters::haltfacenr)
+      .def_rw("write_mesh_on_error", &DebugParameters::write_mesh_on_error)
       ;
 
   m.attr("debugparam") = py::cast(&debugparam);
 
   py::class_<BoundaryLayerParameters>(m, "BoundaryLayerParameters")
-    .def(py::init([]( 
+    .def(py::new_([]( 
         std::variant<string, int, std::vector<int>> boundary,
         std::variant<double, std::vector<double>> thickness,
         std::optional<std::variant<string, std::map<string, string>>> new_material,
@@ -2253,10 +2222,10 @@ py::arg("point_tolerance") = -1.)
           blp.disable_curving = disable_curving;
           return blp;
         }),
-           py::arg("boundary"), py::arg("thickness"), py::arg("new_material")=nullopt,
+           py::arg("boundary"), py::arg("thickness"), py::arg("new_material")=py::none(),
            py::arg("domain") = ".*", py::arg("outside") = false,
-           py::arg("project_boundaries")=nullopt, py::arg("grow_edges")=true,
-           py::arg("limit_growth_vectors") = false, py::arg("sides_keep_surfaceindex")=nullopt,
+           py::arg("project_boundaries")=py::none(), py::arg("grow_edges")=true,
+           py::arg("limit_growth_vectors") = false, py::arg("sides_keep_surfaceindex")=py::none(),
            py::arg("disable_curving")=true,
            R"delimiter(
 Add boundary layer to mesh.
@@ -2288,28 +2257,28 @@ project_boundaries : Optional[str] = None
   layer-ending should be projected to that boundary.
 
 )delimiter")
-    .def(py::init([]( const py::dict & d ) {
+    .def(py::new_([]( const py::dict & d ) {
       try {
         // Call other constructor with named arguments by unpacking the dictionary
-        py::object cls = py::type::of<BoundaryLayerParameters>();
-        return cls(**d).cast<BoundaryLayerParameters>();
+        py::object cls = py::borrow(py::type<BoundaryLayerParameters>());
+        return py::cast<BoundaryLayerParameters>(cls(**d));
       }
-      catch (py::error_already_set & e) {
+      catch (py::python_error & e) {
         cerr << "Error creating BoundaryLayerParameters from dict:" << endl;
         cerr << e.what() << endl;
         throw;
       }
     }))
-    .def_readwrite("boundary", &BoundaryLayerParameters::boundary)
-    .def_readwrite("thickness", &BoundaryLayerParameters::thickness)
-    .def_readwrite("new_material", &BoundaryLayerParameters::new_material)
-    .def_readwrite("domain", &BoundaryLayerParameters::domain)
-    .def_readwrite("outside", &BoundaryLayerParameters::outside)
-    .def_readwrite("project_boundaries", &BoundaryLayerParameters::project_boundaries)
-    .def_readwrite("grow_edges", &BoundaryLayerParameters::grow_edges)
-    .def_readwrite("limit_growth_vectors", &BoundaryLayerParameters::limit_growth_vectors)
-    .def_readwrite("sides_keep_surfaceindex", &BoundaryLayerParameters::sides_keep_surfaceindex)
-    .def_readwrite("disable_curving", &BoundaryLayerParameters::disable_curving)
+    .def_rw("boundary", &BoundaryLayerParameters::boundary)
+    .def_rw("thickness", &BoundaryLayerParameters::thickness)
+    .def_rw("new_material", &BoundaryLayerParameters::new_material)
+    .def_rw("domain", &BoundaryLayerParameters::domain)
+    .def_rw("outside", &BoundaryLayerParameters::outside)
+    .def_rw("project_boundaries", &BoundaryLayerParameters::project_boundaries)
+    .def_rw("grow_edges", &BoundaryLayerParameters::grow_edges)
+    .def_rw("limit_growth_vectors", &BoundaryLayerParameters::limit_growth_vectors)
+    .def_rw("sides_keep_surfaceindex", &BoundaryLayerParameters::sides_keep_surfaceindex)
+    .def_rw("disable_curving", &BoundaryLayerParameters::disable_curving)
     ;
   py::implicitly_convertible<py::dict, BoundaryLayerParameters>();
 
@@ -2324,9 +2293,9 @@ project_boundaries : Optional[str] = None
       )");
 #endif // NG_CGNS
 
-    py::class_<SurfaceGeometry, NetgenGeometry, shared_ptr<SurfaceGeometry>> (m, "SurfaceGeometry")
-    .def(py::init<>())
-    .def(py::init([](py::object pyfunc)
+    py::class_<SurfaceGeometry, NetgenGeometry>(m, "SurfaceGeometry")
+    .def(InitShared<SurfaceGeometry>())
+    .def(py::new_([](py::object pyfunc)
                   {
                     std::function<Vec<3> (Point<2>)> func = [pyfunc](Point<2> p)
                                                     {
@@ -2385,7 +2354,7 @@ project_boundaries : Optional[str] = None
                  else throw Exception("Unknown parameter " + string(py::cast<string>(val.first)));
                  if (index < 0) continue;
 
-                 auto list = py::cast<py::list>(val.second);
+                 auto list = py::list(val.second);
                  layer_thickness[index] = Array<double>(py::len(list));
                  for (size_t i = 0; i < py::len(list); i++)
                    layer_thickness[index][i] = py::cast<double>(list[i]);
@@ -2433,7 +2402,7 @@ project_boundaries : Optional[str] = None
       )raw_string");*/
     ;
 
-    py::class_<ClearSolutionClass> (m, "ClearSolutionClass")
+    py::class_<ClearSolutionClass>(m, "ClearSolutionClass")
       .def(py::init<>())
       ;
     m.def("SetParallelPickling", [](bool par) {
@@ -2470,7 +2439,7 @@ project_boundaries : Optional[str] = None
   )raw_string");
 }
 
-PYBIND11_MODULE(libmesh, m) {
+NB_MODULE(libmesh, m) {
   ExportNetgenMeshing(m);
 }
 #endif

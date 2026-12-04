@@ -8,7 +8,6 @@
 
 
 using namespace netgen;
-using namespace pybind11::literals;
 
 namespace netgen
 {
@@ -170,11 +169,10 @@ namespace netgen
 
 
 
-DLL_HEADER void ExportCSG(py::module &m)
+DLL_HEADER void ExportCSG(py::module_ &m)
 {
-  py::class_<SplineGeometry<2>, shared_ptr<SplineGeometry<2>>>
-    (m, "SplineCurve2d")
-    .def(py::init<>())
+  py::class_<SplineGeometry<2>>(m, "SplineCurve2d")
+    .def(InitShared<SplineGeometry<2>>())
     .def ("AddPoint", FunctionPointer
           ([] (SplineGeometry<2> & self, double x, double y)
            {
@@ -193,8 +191,8 @@ DLL_HEADER void ExportCSG(py::module &m)
     }, "p1"_a, "p2"_a, "p3"_a, "bcname"_a="default", "maxh"_a=1e99)
     ;
 
-  py::class_<SplineGeometry<3>,shared_ptr<SplineGeometry<3>>> (m,"SplineCurve3d")
-    .def(py::init<>())
+  py::class_<SplineGeometry<3>>(m, "SplineCurve3d")
+    .def(InitShared<SplineGeometry<3>>())
     .def ("AddPoint", FunctionPointer
           ([] (SplineGeometry<3> & self, double x, double y, double z)
            {
@@ -213,9 +211,8 @@ DLL_HEADER void ExportCSG(py::module &m)
            }))
     ;
 
-  py::class_<SplineSurface, shared_ptr<SplineSurface>> (m, "SplineSurface",
-                        "A surface for co dim 2 integrals on the splines")
-    .def(py::init([](shared_ptr<SPSolid> base, py::list cuts)
+  py::class_<SplineSurface>(m, "SplineSurface", "A surface for co dim 2 integrals on the splines")
+    .def(py::new_([](shared_ptr<SPSolid> base, py::list cuts)
              {
                auto primitive = dynamic_cast<OneSurfacePrimitive*> (base->GetSolid()->GetPrimitive());
                auto acuts = make_shared<Array<shared_ptr<OneSurfacePrimitive>>>();
@@ -254,7 +251,7 @@ DLL_HEADER void ExportCSG(py::module &m)
          }, py::arg("pnt1"),py::arg("pnt2"), py::arg("pnt3"),py::arg("bcname")="default", py::arg("maxh")=-1.)
     ;
   
-  py::class_<SPSolid, shared_ptr<SPSolid>> (m, "Solid")
+  py::class_<SPSolid>(m, "Solid")
     .def ("__str__", &ToString<SPSolid>)
     .def ("__add__", FunctionPointer( [] ( shared_ptr<SPSolid> self, shared_ptr<SPSolid> other) { return make_shared<SPSolid> (SPSolid::UNION, self, other); }))
     .def ("__mul__", FunctionPointer( [] ( shared_ptr<SPSolid> self, shared_ptr<SPSolid> other) { return make_shared<SPSolid> (SPSolid::SECTION, self, other); }))
@@ -383,7 +380,7 @@ However, when r = 0, the top part becomes a point(tip) and meshing fails!
     int fnr = 0;
     for(auto face : faces)
       {
-        auto lface = py::cast<py::list>(face);
+        auto lface = py::list(face);
         if(py::len(lface) == 3)
           poly->AddFace(py::cast<int>(lface[0]),
                         py::cast<int>(lface[1]),
@@ -414,9 +411,9 @@ However, when r = 0, the top part becomes a point(tip) and meshing fails!
                                   }));
 
 
-  py::class_<CSGeometry, NetgenGeometry, shared_ptr<CSGeometry>> (m, "CSGeometry")
-    .def(py::init<>())
-    .def(py::init([](const string& filename)
+  py::class_<CSGeometry, NetgenGeometry>(m, "CSGeometry")
+    .def(InitShared<CSGeometry>())
+    .def(py::new_([](const string& filename)
                   {
                     ifstream ist (filename);
                     auto geo = make_shared<CSGeometry>();
@@ -561,7 +558,7 @@ However, when r = 0, the top part becomes a point(tip) and meshing fails!
                 }
                 flags.SetFlag("slices", slices);
             }
-            catch( py::error_already_set const & ) {
+            catch( py::python_error const & ) {
                 cout << "caught python error:" << endl;
                 PyErr_Print();
             }
@@ -688,7 +685,7 @@ However, when r = 0, the top part becomes a point(tip) and meshing fails!
                           lst.append(make_shared<SPSolid>(self.GetSolids()[i], 1234));
                         return lst;
                       })
-    .def_property_readonly ("ntlo", &CSGeometry::GetNTopLevelObjects)
+    .def_prop_ro("ntlo", &CSGeometry::GetNTopLevelObjects)
     .def("_visualizationData", [](shared_ptr<CSGeometry> csg_geo)
          {
            std::vector<float> vertices;
@@ -767,7 +764,7 @@ However, when r = 0, the top part becomes a point(tip) and meshing fails!
              if(result != 0)
                throw Exception("Meshing failed!");
              return mesh;
-           }, py::arg("mp") = nullptr,
+           }, py::arg("mp") = nullptr, py::arg("kwargs"),
        meshingparameter_description.c_str())
     ;
 
@@ -799,7 +796,7 @@ However, when r = 0, the top part becomes a point(tip) and meshing fails!
     ;
 }
 
-PYBIND11_MODULE(libcsg, m) {
+NB_MODULE(libcsg, m) {
   ExportCSG(m);
 }
 #endif

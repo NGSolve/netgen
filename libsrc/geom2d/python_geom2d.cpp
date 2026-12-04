@@ -9,7 +9,6 @@
 #include "csg2d.hpp"
 
 using namespace netgen;
-using namespace pybind11::literals;
 
 namespace netgen
 {
@@ -17,15 +16,14 @@ namespace netgen
 }
 
 
-NGCORE_API_EXPORT void ExportGeom2d(py::module &m) 
+NGCORE_API_EXPORT void ExportGeom2d(py::module_ &m) 
 {
-  py::class_<SplineSegExt, shared_ptr<SplineSegExt>>
-    (m, "Spline", "Spline of a SplineGeometry object")
-    .def_property("leftdom", [] (SplineSegExt& self) { return self.leftdom; },
+  py::class_<SplineSegExt>(m, "Spline", "Spline of a SplineGeometry object")
+    .def_prop_rw("leftdom", [] (SplineSegExt& self) { return self.leftdom; },
                   [](SplineSegExt& self, int dom) { self.leftdom = dom; })
-    .def_property("rightdom", [] (SplineSegExt& self) { return self.rightdom; },
+    .def_prop_rw("rightdom", [] (SplineSegExt& self) { return self.rightdom; },
                   [](SplineSegExt& self, int dom) { self.rightdom = dom; })
-    .def_property_readonly("bc", [] (SplineSegExt& self) { return self.bc; })
+    .def_prop_ro("bc", [] (SplineSegExt& self) { return self.bc; })
     .def("GetNormal", [](SplineSegExt& self, double t)
                       {
                         auto tang = self.GetTangent(t).Normalize();
@@ -35,12 +33,9 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module &m)
     .def("EndPoint", [](SplineSegExt& self) { return Point<2>(self.EndPI()); })
     ;
     
-  py::class_<SplineGeometry2d, NetgenGeometry, shared_ptr<SplineGeometry2d>>
-    (m, "SplineGeometry",
-     "a 2d boundary representation geometry model by lines and splines",
-     py::multiple_inheritance())
-    .def(py::init<>())
-    .def(py::init([](const string& filename)
+  py::class_<SplineGeometry2d, NetgenGeometry>(m, "SplineGeometry", "a 2d boundary representation geometry model by lines and splines")
+    .def(InitShared<SplineGeometry2d>())
+    .def(py::new_([](const string& filename)
                   {
                     auto geo = make_shared<SplineGeometry2d>();
                     geo->Load(filename.c_str());
@@ -133,7 +128,7 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module &m)
             self.AppendSegment(seg);
             return self.GetNSplines()-1;
           }), py::arg("point_indices"), py::arg("leftdomain") = 1, py::arg("rightdomain") = py::int_(0),
-         py::arg("bc")=nullopt, py::arg("copy")=nullopt, py::arg("maxh")=1e99,
+         py::arg("bc")=py::none(), py::arg("copy")=py::none(), py::arg("maxh")=1e99,
          py::arg("hpref")=0,py::arg("hprefleft")=0,py::arg("hprefright")=0)
 
     
@@ -174,7 +169,7 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module &m)
            for (int i = 0; i <= n; i++)
              {
                double t = double(i)/n;
-               py::tuple xy = func(t);
+               py::tuple xy(func(t));
                double x = py::cast<double>(xy[0]);
                double y = py::cast<double>(xy[1]);
                points.Append (Point<2>(x,y));
@@ -215,7 +210,7 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module &m)
     .def("GetNSplines", [](SplineGeometry2d& self) { return self.splines.Size(); })
     .def("GetSpline", [](SplineGeometry2d& self, size_t index)
                       { return shared_ptr<SplineSegExt>(&self.GetSpline(index), NOOP_Deleter); },
-         py::return_value_policy::reference_internal)
+         py::rv_policy::reference_internal)
     .def("GetNPoints", [](SplineGeometry2d& self) { return self.GetNP(); })
     .def("GetPoint", [](SplineGeometry2d& self, size_t index) { return Point<2>(self.GetPoint(index)); })
 
@@ -392,7 +387,7 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module &m)
          ([] (shared_ptr<SplineGeometry2d> self)
           {
              ng_geometry = self;
-             py::module::import("netgen").attr("Redraw")();
+             py::module_::import_("netgen").attr("Redraw")();
           })
          )
     
@@ -411,7 +406,7 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module &m)
                   if(result != 0)
                     throw Exception("Meshing failed!");
                   return mesh;
-                }, py::arg("mp") = nullopt,
+                }, py::arg("mp") = py::none(), py::arg("kwargs"),
       meshingparameter_description.c_str())
     .def("_SetDomainTensorMeshing", &SplineGeometry2d::SetDomainTensorMeshing)
     ;
@@ -452,7 +447,7 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module &m)
                              }, mat};
                   },
                   "pmin"_a, "pmax"_a, "mat"_a=MAT_DEFAULT, "bc"_a=BC_DEFAULT,
-                  "bottom"_a=nullopt, "right"_a=nullopt, "top"_a=nullopt, "left"_a=nullopt
+                  "bottom"_a=py::none(), "right"_a=py::none(), "top"_a=py::none(), "left"_a=py::none()
        );
   m.def("Circle", Circle, py::arg("center"), py::arg("radius"), py::arg("mat")=MAT_DEFAULT, py::arg("bc")=BC_DEFAULT);
 
@@ -475,7 +470,7 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module &m)
                   if(result != 0)
                     throw Exception("Meshing failed!");
                   return mesh;
-                }, py::arg("mp") = nullopt,
+                }, py::arg("mp") = py::none(), py::arg("kwargs"),
       meshingparameter_description.c_str())
     ;
 
@@ -484,7 +479,7 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module &m)
     .def(py::init<const Point<2>&>(), py::arg("control_point"))
     .def(py::init<double>(), py::arg("maxh"))
     .def(py::init<string>(), py::arg("bc"))
-    .def(py::init<optional<Point<2>>, double, string>(), py::arg("control_point")=nullopt, py::arg("maxh")=MAXH_DEFAULT, py::arg("bc")=BC_DEFAULT)
+    .def(py::init<optional<Point<2>>, double, string>(), py::arg("control_point")=py::none(), py::arg("maxh")=MAXH_DEFAULT, py::arg("bc")=BC_DEFAULT)
     ;
   py::class_<PointInfo>(m, "PointInfo")
     .def(py::init<>())
@@ -494,7 +489,7 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module &m)
     ;
 }
 
-PYBIND11_MODULE(libgeom2d, m) {
+NB_MODULE(libgeom2d, m) {
   ExportGeom2d(m);
 }
 

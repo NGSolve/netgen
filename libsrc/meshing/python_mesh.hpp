@@ -196,7 +196,7 @@ inline void CreateMPfromKwargs(MeshingParameters& mp, py::kwargs kwargs, bool th
     if(kwargs.size())
     {
       if(throw_if_not_all_parsed)
-        throw Exception(string("Not all kwargs given to GenerateMesh could be parsed:") + string(py::str(kwargs)));
+        throw Exception(string("Not all kwargs given to GenerateMesh could be parsed:") + PyStr(kwargs));
       mp.geometrySpecificParameters = CreateFlagsFromKwArgs(kwargs);
     }
   }

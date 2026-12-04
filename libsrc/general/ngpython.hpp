@@ -2,45 +2,24 @@
 
 #include <core/python_ngcore.hpp>
 
-#include <pybind11/operators.h>
-#include <pybind11/numpy.h>
-#include <pybind11/stl.h>
 #include <iostream>
 #include <sstream>
 
-// using namespace ngcore;
-
 template <typename T>
-py::array MoveToNumpy(std::vector<T>& vec)
+py::object MoveToNumpy(std::vector<T>& vec)
 {
   auto newvec = new std::vector<T>();
   std::swap(*newvec, vec);
-  auto capsule = py::capsule(newvec, [](void *v) { delete reinterpret_cast<std::vector<T>*>(v); });
-  return py::array(newvec->size(), newvec->data(), capsule);
+  py::capsule capsule(newvec, [](void *v) noexcept { delete reinterpret_cast<std::vector<T>*>(v); });
+  return py::ndarray<py::numpy, T, py::ndim<1>>(newvec->data(), { newvec->size() }, capsule).cast();
 }
 
-namespace PYBIND11_NAMESPACE {
+namespace nanobind {
 template<typename T>
 bool CheckCast( py::handle obj ) {
-  try{
-    obj.cast<T>();
-    return true;
-  }
-  catch (py::cast_error &e) {
-    return false;
-  }
+  T tmp;
+  return py::try_cast<T>(obj, tmp);
 }
-
-
-template <typename T>
-struct extract
-{
-  py::handle obj;
-  extract( py::handle aobj ) : obj(aobj) {}
-
-  bool check() { return CheckCast<T>(obj); }
-  T operator()() { return obj.cast<T>(); }
-};
 }
 
 struct NGDummyArgument {};
@@ -71,4 +50,3 @@ namespace netgen
 } // namespace netgen
 
 #endif
-

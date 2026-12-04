@@ -7,22 +7,23 @@
 
 using namespace ngcore;
 using namespace std;
-using namespace pybind11::literals;
 
-namespace pybind11 { namespace detail {
-}} // namespace pybind11::detail
-
-
-
-
-PYBIND11_MODULE(pyngcore, m) // NOLINT
+NB_MODULE(pyngcore, m) // NOLINT
 {
+  NanobindModuleInit();
   try
     {
-      auto numpy = py::module::import("numpy");
+      auto numpy = py::module_::import_("numpy");
       ngcore_have_numpy = !numpy.is_none();
     }
   catch(...) {}
+
+  // unpickling of objects created by a static __ngs_unpickle__ (see DefReducePickle)
+  m.def("_unpickle", [](py::type_object cls, py::tuple state)
+  {
+    return cls.attr("__ngs_unpickle__")(state);
+  }, py::arg("cls"), py::arg("state"));
+
   ExportArray<int>(m);
   ExportArray<unsigned>(m);
   ExportArray<size_t>(m);
@@ -39,15 +40,15 @@ PYBIND11_MODULE(pyngcore, m) // NOLINT
 
   ExportTable<int>(m);
 
-  py::class_<NG_MPI_Comm> (m, "_NG_MPI_Comm")
+  py::class_<NG_MPI_Comm>(m, "_NG_MPI_Comm")
           ;
-  m.def("InitMPI", &InitMPI, py::arg("mpi_library_path")=nullopt);
+  m.def("InitMPI", &InitMPI, py::arg("mpi_library_path")=py::none());
   m.def("MPI_Loaded", &MPI_Loaded);
 
-  py::class_<BitArray, shared_ptr<BitArray>> (m, "BitArray")
-    .def(py::init([] (size_t n) { return make_shared<BitArray>(n); }),py::arg("n"))
-    .def(py::init([] (const BitArray& a) { return make_shared<BitArray>(a); } ), py::arg("ba"))
-    .def(py::init([] (const vector<bool> & a)
+  py::class_<BitArray>(m, "BitArray")
+    .def(py::new_([] (size_t n) { return make_shared<BitArray>(n); }),py::arg("n"))
+    .def(py::new_([] (const BitArray& a) { return make_shared<BitArray>(a); } ), py::arg("ba"))
+    .def(py::new_([] (const vector<bool> & a)
                   {
                     auto ba = make_shared<BitArray>(a.size());
                     ba->Clear();
@@ -147,8 +148,7 @@ PYBIND11_MODULE(pyngcore, m) // NOLINT
 
     .def(py::self | py::self)
     .def(py::self & py::self)
-    #ifdef __clang__ 
-    // see https://github.com/pybind/pybind11/issues/1893
+    #ifdef __clang__
     #pragma GCC diagnostic push
     #pragma GCC diagnostic ignored "-Wself-assign-overloaded"
     #endif
@@ -163,20 +163,18 @@ PYBIND11_MODULE(pyngcore, m) // NOLINT
   py::class_<Flags>(m, "Flags")
     .def(py::init<>())
     .def("__str__", &ToString<Flags>)
-    .def(py::init([](py::dict kwargs) {
-          Flags flags;
+    .def("__init__", [](Flags * self, py::dict kwargs) {
+          new (self) Flags();
           for (auto d : kwargs)
-            SetFlag(flags, d.first.cast<string>(), d.second.cast<py::object>());
-          return flags;
-    }), "Create flags from dict")
-    .def(py::init([](py::kwargs kwargs) {
-          Flags flags;
+            SetFlag(*self, py::cast<string>(d.first), py::borrow(d.second));
+    }, "Create flags from dict")
+    .def("__init__", [](Flags * self, py::kwargs kwargs) {
+          new (self) Flags();
           for (auto d : kwargs)
-            SetFlag(flags, d.first.cast<string>(), d.second.cast<py::object>());
-          return flags;
-        }), "Create flags from kwargs")
+            SetFlag(*self, py::cast<string>(d.first), py::borrow(d.second));
+        }, "Create flags from kwargs")
     // .def(NGSPickle<Flags>()) // in future versions we can kick out backward compatibility
-    .def(py::pickle([](Flags &f)
+    .def(PyPickle([](Flags &f)
         {
           PyArchive<BinaryOutArchive> ar;
           ar.SetParallel(parallel_pickling);
@@ -184,7 +182,7 @@ PYBIND11_MODULE(pyngcore, m) // NOLINT
           auto output = py::make_tuple(ar.WriteOut());
           return output;
         },
-        [](py::tuple& state)
+        [](py::tuple state)
         {
           if(py::isinstance<py::list>(state[0]))
             {
@@ -196,7 +194,7 @@ PYBIND11_MODULE(pyngcore, m) // NOLINT
           else
             {
               // flags have been pickled with old Netgen version
-              string s = state[0].cast<string>();
+              string s = py::cast<string>(state[0]);
               std::stringstream str(s);
               Flags flags;
               flags.LoadFlags(str);
@@ -205,18 +203,18 @@ PYBIND11_MODULE(pyngcore, m) // NOLINT
         }
     ))
     .def("Set",[](Flags & self,const py::dict & aflags)->Flags&
-    {      
+    {
       SetFlag(self, "", aflags);
       return self;
     }, py::arg("aflag"), "Set the flags by given dict")
 
     .def("Set",[](Flags & self, const char * akey, const py::object & value)->Flags&
-    {             
+    {
         SetFlag(self, akey, value);
         return self;
     }, py::arg("akey"), py::arg("value"), "Set flag by given value.")
 
-    .def("keys", [](Flags & self) -> py::list {
+    .def("keys", [](Flags & self) -> py::object {
         return CreateDictFromFlags(self).attr("keys")();
     })
     .def("__getitem__", [](Flags & self, const string& name) -> py::object {
@@ -226,10 +224,10 @@ PYBIND11_MODULE(pyngcore, m) // NOLINT
 
           if(self.StringListFlagDefined(name))
             return py::cast(self.GetStringListFlag(name));
-         
+
           if(self.NumFlagDefined(name))
             return py::cast(*self.GetNumFlagPtr(name));
-          
+
           if(self.StringFlagDefined(name))
             return py::cast(self.GetStringFlag(name));
 
@@ -245,7 +243,7 @@ PYBIND11_MODULE(pyngcore, m) // NOLINT
     {
       return CreateDictFromFlags(flags);
     })
-    .def("items", [](const Flags& flags)
+    .def("items", [](const Flags& flags) -> py::object
     {
       return CreateDictFromFlags(flags).attr("items")();
     })
@@ -256,13 +254,13 @@ PYBIND11_MODULE(pyngcore, m) // NOLINT
     .def(py::init<>())
     .def(py::init<bool>(), py::arg("b"))
     .def("__str__", &ToString<xbool>)
-    .def_property_readonly("is_true", &xbool::IsTrue)
-    .def_property_readonly("is_false", &xbool::IsFalse)
-    .def_property_readonly("is_maybe", &xbool::IsMaybe)
+    .def_prop_ro("is_true", &xbool::IsTrue)
+    .def_prop_ro("is_false", &xbool::IsFalse)
+    .def_prop_ro("is_maybe", &xbool::IsMaybe)
     ;
 
-  
-  py::enum_<level::level_enum>(m, "LOG_LEVEL", "Logging level")
+
+  py::enum_<level::level_enum>(m, "LOG_LEVEL", py::is_arithmetic(), "Logging level")
     .value("Trace", level::trace)
     .value("Debug", level::debug)
     .value("Info", level::info)
@@ -342,13 +340,13 @@ threads : int
              "sleep_usecs : int\n    number of microseconds the worker threads sleep")
         .def("__enter__", [](SuspendTaskManager &self) -> SuspendTaskManager& {
             return self;
-        })
+        }, py::rv_policy::reference)
         .def("__exit__", [](SuspendTaskManager &self, py::object exc_type, py::object exc_value, py::object traceback) {
             return false;
         });
 
   py::class_<PajeTrace>(m, "PajeTrace")
-    .def(py::init( [] (string filename, size_t size_mb, bool threads, bool thread_counter, bool memory)
+    .def(py::new_( [] (string filename, size_t size_mb, bool threads, bool thread_counter, bool memory)
           {
               PajeTrace::SetMaxTracefileSize(size_mb*1024*1024);
               PajeTrace::SetTraceThreads(threads);
@@ -372,8 +370,8 @@ threads : int
     ;
 
     m.def("GetRSSMemory", GetRSSMemory);
-    m.def("PrintMemoryUsage", [](std::filesystem::path log_file = "", std::string msg = "", int n_frames=0) {
-        auto inspect = py::module::import("inspect");
+    m.def("PrintMemoryUsage", [](std::filesystem::path log_file, std::string msg, int n_frames) {
+        auto inspect = py::module_::import_("inspect");
         auto frame = inspect.attr("currentframe")();
         while(n_frames-- > 0 && !frame.attr("f_back").is_none())
             frame = frame.attr("f_back");
@@ -389,27 +387,27 @@ threads : int
     }, py::arg("log_file") = "", py::arg("msg") = "", py::arg("n_frames") = 0,
         "Parameters:\n\nlog_file : str\n    If given, memory usage information is appended to this file, otherwise printed to stdout\nmsg : str\n    Additional message to be printed together with memory usage information\nn_frames : int\n    Number of stack frames to go back to get the filename and line number for the log message, set it to 1 if you have a wrapper function that calls this function");
 
-    py::class_<Timer<>> (m, "Timer")
+    py::class_<Timer<>>(m, "Timer")
     .def(py::init<const string&>())
     .def("Start", static_cast<void (Timer<>::*)()const>(&Timer<>::Start), "start timer")
     .def("Stop", static_cast<void (Timer<>::*)()const>(&Timer<>::Stop), "stop timer")
-    .def_property_readonly("time", &Timer<>::GetTime, "returns time")
+    .def_prop_ro("time", &Timer<>::GetTime, "returns time")
     .def("__enter__", static_cast<void (Timer<>::*)()const>(&Timer<>::Start))
     .def("__exit__", [](Timer<>& t, py::object, py::object, py::object)
                      {
                        t.Stop();
                      })
     ;
-  
+
   m.def("Timers",
-          []() 
+          []()
            {
              py::list timers;
              for (int i = 0; i < NgProfiler::SIZE; i++)
                if (!NgProfiler::timers[i].name.empty())
                {
                  py::dict timer;
-                 timer["name"] = py::str(NgProfiler::timers[i].name);
+                 timer["name"] = py::str(NgProfiler::timers[i].name.c_str());
                  timer["time"] = py::float_(NgProfiler::GetTime(i));
                  timer["counts"] = py::int_(NgProfiler::GetCounts(i));
                  timer["flops"] = py::float_(NgProfiler::GetFlops(i));
@@ -421,13 +419,13 @@ threads : int
            );
   m.def("ResetTimers", &NgProfiler::Reset);
 
-  py::class_<NgMPI_Comm> (m, "MPI_Comm")
+  py::class_<NgMPI_Comm>(m, "MPI_Comm")
     .def(py::init<>(), "serial communicator (rank 0 of 1)")
-    .def(py::init([] (mpi4py_comm comm) { return NgMPI_Comm(comm); }))
+    .def("__init__", [] (NgMPI_Comm * self, mpi4py_comm comm) { new (self) NgMPI_Comm(comm); })
     .def("WTime", [](NgMPI_Comm  & c) { return NG_MPI_Wtime(); })
-    .def_property_readonly ("mpi4py", [](NgMPI_Comm & self) { return NG_MPI_CommToMPI4Py(self); })
-    .def_property_readonly ("rank", &NgMPI_Comm::Rank)
-    .def_property_readonly ("size", &NgMPI_Comm::Size)
+    .def_prop_ro ("mpi4py", [](NgMPI_Comm & self) { return py::borrow(NG_MPI_CommToMPI4Py(self)); })
+    .def_prop_ro ("rank", &NgMPI_Comm::Rank)
+    .def_prop_ro ("size", &NgMPI_Comm::Size)
     .def("Barrier", &NgMPI_Comm::Barrier)
     .def("Sum", [](NgMPI_Comm  & c, double x) { return c.AllReduce(x, NG_MPI_SUM); })
     .def("Min", [](NgMPI_Comm  & c, double x) { return c.AllReduce(x, NG_MPI_MIN); })
@@ -453,7 +451,7 @@ threads : int
       py::dict class_dict;
       for (const auto & [name, info] : reg)
       {
-        class_dict[py::str(name)] = py::make_tuple(
+        class_dict[py::str(name.c_str())] = py::make_tuple(
             (uintptr_t)info.creator,
             (uintptr_t)info.upcaster,
             (uintptr_t)info.downcaster,
@@ -463,6 +461,6 @@ threads : int
       return class_dict;
   });
 
-    
+
   py::implicitly_convertible<mpi4py_comm, NgMPI_Comm>();
 }
