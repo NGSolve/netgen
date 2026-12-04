@@ -1,7 +1,6 @@
 [build-system]
 requires = [
     "scikit-build-core>=0.11",
-    "pybind11-stubgen>=2.5",
     "netgen-occt-devel==8.0.1", # single source of the OCC version, see tests/utils.py
 ]
 build-backend = "scikit_build_core.build"

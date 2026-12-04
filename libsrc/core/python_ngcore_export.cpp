@@ -206,13 +206,13 @@ NB_MODULE(pyngcore, m) // NOLINT
     {
       SetFlag(self, "", aflags);
       return self;
-    }, py::arg("aflag"), "Set the flags by given dict")
+    }, py::arg("aflag"), "Set the flags by given dict", py::rv_policy::reference)
 
     .def("Set",[](Flags & self, const char * akey, const py::object & value)->Flags&
     {
         SetFlag(self, akey, value);
         return self;
-    }, py::arg("akey"), py::arg("value"), "Set flag by given value.")
+    }, py::arg("akey"), py::arg("value"), "Set flag by given value.", py::rv_policy::reference)
 
     .def("keys", [](Flags & self) -> py::object {
         return CreateDictFromFlags(self).attr("keys")();

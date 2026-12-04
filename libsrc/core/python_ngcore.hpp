@@ -16,7 +16,6 @@
 #include <nanobind/make_iterator.h>
 #include <nanobind/eval.h>
 #include <nanobind/ndarray.h>
-#include <nanobind/stl/shared_ptr.h>
 #include <nanobind/stl/unique_ptr.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/string_view.h>
@@ -34,7 +33,120 @@
 #include <nanobind/stl/filesystem.h>
 
 #include <functional>
+#include <memory>
 #include <sstream>
+
+// shared_ptr caster (replaces <nanobind/stl/shared_ptr.h>, which must not be included):
+// implicit conversions stay enabled for shared_ptr arguments (pybind11 behaviour), and
+// weak_from_this() may refer to a virtual base (enable_shared_from_this_virtual)
+namespace ngcore::detail
+{
+  struct py_deleter
+  {
+    void operator() (void *) noexcept
+    {
+      if (nanobind::detail::cleanup_guard guard{})
+        Py_DECREF(o);
+    }
+    PyObject * o;
+  };
+
+  template <typename T>
+  inline NB_NOINLINE std::shared_ptr<T> shared_from_python (T * ptr, nanobind::handle h) noexcept
+  {
+    if (ptr)
+      return std::shared_ptr<T>(ptr, py_deleter{ h.inc_ref().ptr() });
+    return std::shared_ptr<T>(nullptr);
+  }
+
+  inline NB_NOINLINE void shared_from_cpp (std::shared_ptr<void> && ptr, PyObject * o) noexcept
+  {
+    NB_CALL(keep_alive_ptr)(NB_CTX, o, new std::shared_ptr<void>(std::move(ptr)),
+                            [](void * p) noexcept { delete (std::shared_ptr<void> *) p; });
+  }
+}
+
+NAMESPACE_BEGIN(NB_NAMESPACE)
+NAMESPACE_BEGIN(detail)
+template <typename T> struct type_caster<std::shared_ptr<T>>
+{
+  static constexpr bool IsClass = true;
+  using Caster = make_caster<T>;
+  using Td = std::decay_t<T>;
+
+  NB_TYPE_CASTER(std::shared_ptr<T>, Caster::Name)
+
+  static_assert(is_base_caster_v<Caster>,
+                "shared_ptr<T> requires T to be bound with nanobind::class_");
+
+  bool from_python (handle src, uint32_t flags, cleanup_list * cleanup) noexcept
+  {
+    Caster caster;
+    if (!caster.from_python(src, flags, cleanup))
+      return false;
+
+    Td * ptr = caster.operator Td *();
+    if constexpr (has_shared_from_this_v<T>)
+      {
+        if (ptr)
+          {
+            ft_object_guard guard(src);
+            if (auto sp = ptr->weak_from_this().lock())
+              {
+                value = std::shared_ptr<T>(std::move(sp), ptr);
+                return true;
+              }
+          }
+        value = ngcore::detail::shared_from_python(ptr, src);
+      }
+    else
+      value = std::static_pointer_cast<T>(ngcore::detail::shared_from_python(static_cast<void *>(ptr), src));
+    return true;
+  }
+
+  static handle from_cpp (const Value & value, rv_policy, cleanup_list * cleanup) noexcept
+  {
+    bool is_new = false;
+    Td * ptr = (Td *) value.get();
+    const std::type_info * type = &typeid(Td);
+
+    constexpr bool has_type_hook = !std::is_base_of_v<std::false_type, type_hook<Td>>;
+    if constexpr (has_type_hook)
+      type = type_hook<Td>::get(ptr);
+
+    const std::type_info * type_p = nullptr;
+    handle result;
+    if constexpr (std::is_polymorphic_v<Td>)
+      if (!has_type_hook && ptr)
+        {
+          type_p = &typeid(*ptr);
+          // nanobind would register the dynamic type with the static pointer: if the
+          // object does not start at ptr, use the most derived pointer or the static type
+          if (void * mptr = dynamic_cast<void *>(ptr); mptr != (void *) ptr)
+            {
+              result = NB_CALL(nb_type_put)(NB_CTX_C(cleanup), type_p, nullptr, mptr,
+                                            rv_policy::reference, cleanup, &is_new);
+              type_p = nullptr;
+            }
+        }
+
+    if (!result)
+      result = NB_CALL(nb_type_put)(NB_CTX_C(cleanup), type, type_p, ptr,
+                                    rv_policy::reference, cleanup, &is_new);
+    if (is_new)
+      {
+        std::shared_ptr<void> pp;
+        if constexpr (std::is_const_v<T>)
+          pp = std::static_pointer_cast<void>(std::const_pointer_cast<Td>(value));
+        else
+          pp = std::static_pointer_cast<void>(value);
+        ngcore::detail::shared_from_cpp(std::move(pp), result.ptr());
+      }
+    return result;
+  }
+};
+NAMESPACE_END(detail)
+NAMESPACE_END(NB_NAMESPACE)
 
 #include "array.hpp"
 #include "table.hpp"

@@ -632,7 +632,7 @@ However, when r = 0, the top part becomes a point(tip) and meshing fails!
            if (auto pstr = std::get_if<string> (&index))
              self.AddUserPoint(CSGeometry::UserPoint(p, *pstr));
            return self;
-         })
+         }, py::rv_policy::reference)
     
     .def("GetTransparent", FunctionPointer
          ([] (CSGeometry & self, int tlonr)

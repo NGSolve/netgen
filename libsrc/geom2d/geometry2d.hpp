@@ -128,7 +128,8 @@ namespace netgen
 
 
 
-  class DLL_HEADER SplineGeometry2d : public SplineGeometry<2>, public NetgenGeometry
+  // NetgenGeometry first: the python binding uses it as base, nanobind needs it at offset 0
+  class DLL_HEADER SplineGeometry2d : public NetgenGeometry, public SplineGeometry<2>
   {
   protected:
     Array<char*> materials;

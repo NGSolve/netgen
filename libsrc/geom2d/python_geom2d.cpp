@@ -423,16 +423,16 @@ NGCORE_API_EXPORT void ExportGeom2d(py::module_ &m)
     .def("__isub__", [](Solid2d& lhs, const Solid2d& rhs) { return lhs -= rhs; }, py::is_operator())
     .def(py::self*=py::self)
 
-    .def("Mat", &Solid2d::Mat)
-    .def("BC", &Solid2d::BC)
-    .def("Maxh", &Solid2d::Maxh)
-    .def("Layer", &Solid2d::Layer)
+    .def("Mat", &Solid2d::Mat, py::rv_policy::reference)
+    .def("BC", &Solid2d::BC, py::rv_policy::reference)
+    .def("Maxh", &Solid2d::Maxh, py::rv_policy::reference)
+    .def("Layer", &Solid2d::Layer, py::rv_policy::reference)
 
     .def("Copy", [](Solid2d & self) -> Solid2d { return self; })
-    .def("Move", &Solid2d::Move)
-    .def("Scale", static_cast<Solid2d& (Solid2d::*)(double)>(&Solid2d::Scale))
-    .def("Scale", static_cast<Solid2d& (Solid2d::*)(Vec<2>)>(&Solid2d::Scale))
-    .def("Rotate", &Solid2d::RotateDeg, py::arg("angle"), py::arg("center")=Point<2>{0,0})
+    .def("Move", &Solid2d::Move, py::rv_policy::reference)
+    .def("Scale", static_cast<Solid2d& (Solid2d::*)(double)>(&Solid2d::Scale), py::rv_policy::reference)
+    .def("Scale", static_cast<Solid2d& (Solid2d::*)(Vec<2>)>(&Solid2d::Scale), py::rv_policy::reference)
+    .def("Rotate", &Solid2d::RotateDeg, py::rv_policy::reference, py::arg("angle"), py::arg("center")=Point<2>{0,0})
     ;
   
 
