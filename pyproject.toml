@@ -22,6 +22,8 @@ netgen = "netgen.__main__:main"
 [tool.scikit-build]
 cmake.version = ">=3.16"
 build-dir = "build/{wheel_tag}"
+# one stable ABI (abi3) wheel for CPython >= 3.12
+wheel.py-api = "cp312"
 experimental = true # required to use the local metadata provider (tests/netgen_metadata.py)
 
 [tool.scikit-build.metadata.version]
@@ -109,7 +111,8 @@ cmake.define.MPICH_INCLUDE_DIR = "/opt/mpich/include"
 cmake.define.OPENMPI_INCLUDE_DIR = "/opt/openmpi/include"
 
 [tool.cibuildwheel]
-build = "cp311-* cp312-* cp313-* cp314-* cp315-*"
+# the abi3 wheel is built once (cp312) and tested with the newer versions
+build = "cp312-* cp313-* cp314-* cp315-*"
 skip = "*-musllinux_* *_i686 *-win32"
 # Build without isolation to have tcl/tk headers available in sys.prefix
 build-frontend = { name = "pip", args = ["--no-build-isolation"] }

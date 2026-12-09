@@ -287,7 +287,7 @@ pip_windows:
     - windows
   when: manual
   script:
-    # cibuildwheel builds all supported CPython versions (see pyproject.toml)
+    # one stable ABI wheel for CPython >= 3.12
     - .\tests\build_pip.ps1
 
 pip_macos:
@@ -299,5 +299,5 @@ pip_macos:
     - m1
   when: manual
   script:
-    # cibuildwheel builds all supported CPython versions (see pyproject.toml)
+    # cibuildwheel builds one stable ABI wheel and tests it with all supported CPython versions (see pyproject.toml)
     - ./tests/build_pip_mac.sh
