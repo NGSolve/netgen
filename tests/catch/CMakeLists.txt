@@ -18,6 +18,10 @@ macro(add_unit_test name sources)
   if(USE_PYTHON AND PYTHON_STABLE_ABI)
     # the libraries leave the python symbols to the interpreter, executables need libpython
     target_link_libraries(test_${name} ${Python3_LIBRARIES})
+    if(UNIX AND NOT APPLE)
+      # libpython is only referenced by libnanobind, which comes later on the link line
+      target_link_options(test_${name} PRIVATE "LINKER:--no-as-needed")
+    endif()
   endif()
 
   add_dependencies(unit_tests test_${name})

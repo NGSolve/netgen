@@ -107,6 +107,7 @@ push_github:
 .test_windows:
   script:
     - |
+        python.exe (Join-Path $env:CI_PROJECT_DIR "tests\ci_check_dll_imports.py") $env:INSTALL_DIR
         Set-Location (Join-Path $env:NETGEN_BUILD_DIR "netgen")
         ctest -C "$($env:BUILD_TYPE)" -V --output-on-failure
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
