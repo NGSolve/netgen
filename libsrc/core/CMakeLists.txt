@@ -22,7 +22,6 @@ string(REPLACE "|" ";" ng_compile_flags_replace_sep "${NG_COMPILE_FLAGS}")
 target_compile_options(ngcore PUBLIC ${ng_compile_flags_replace_sep})
 
 if(EMSCRIPTEN)
-  set(PYTHON_MODULE_EXTENSION ".so")
   target_link_options(ngcore PUBLIC -sALLOW_MEMORY_GROWTH -sENVIRONMENT=web -sWASM_BIGINT -fwasm-exceptions)
   target_compile_options(ngcore PUBLIC -fwasm-exceptions)
 endif()

@@ -325,12 +325,16 @@ endif()
 if (USE_PYTHON)
     # nanobind uses the FindPython module, make it pick the interpreter found as Python3
     set(Python_EXECUTABLE ${Python3_EXECUTABLE})
+    if (CMAKE_CROSSCOMPILING AND NOT Python_INCLUDE_DIR)
+      # the host interpreter cannot provide the target headers (e.g. pyodide)
+      set(Python_INCLUDE_DIR ${Python3_INCLUDE_DIRS})
+    endif()
     find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.Module)
     if (PYTHON_STABLE_ABI)
       execute_process(COMMAND ${Python_EXECUTABLE} -c "import sysconfig; print(int(bool(sysconfig.get_config_var('Py_GIL_DISABLED'))))"
         OUTPUT_VARIABLE python_gil_disabled OUTPUT_STRIP_TRAILING_WHITESPACE)
-      # free-threaded builds cannot load abi3 modules
-      if (Python_VERSION VERSION_LESS 3.12 OR NOT Python_INTERPRETER_ID STREQUAL "Python" OR python_gil_disabled)
+      # free-threaded builds cannot load abi3 modules, pyodide packages are version specific anyway
+      if (Python_VERSION VERSION_LESS 3.12 OR NOT Python_INTERPRETER_ID STREQUAL "Python" OR python_gil_disabled OR EMSCRIPTEN)
         message(STATUS "No stable ABI for Python ${Python_VERSION} (${Python_INTERPRETER_ID}), building version specific python modules")
         set(PYTHON_STABLE_ABI OFF)
       endif()
@@ -338,6 +342,11 @@ if (USE_PYTHON)
     if (NOT nanobind_DIR)
       execute_process(COMMAND ${Python_EXECUTABLE} -m nanobind --cmake_dir
         OUTPUT_VARIABLE nanobind_DIR OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    endif()
+    if (EMSCRIPTEN)
+      # nanobind would take the suffix from the host interpreter
+      set(NB_SUFFIX ".so")
+      set(NB_SUFFIX_S ".so")
     endif()
     find_package(nanobind 3.1 CONFIG)
     if (NOT nanobind_FOUND)
@@ -347,6 +356,10 @@ if (USE_PYTHON)
 
     # one shared nanobind runtime for all python modules (netgen, ngsolve and add-ons)
     nanobind_build_library(nanobind FULL_ASSERTIONS)
+    if (EMSCRIPTEN)
+      target_compile_options(nanobind PUBLIC -fwasm-exceptions)
+      target_link_options(nanobind PUBLIC -fwasm-exceptions)
+    endif()
     if (PYTHON_STABLE_ABI)
       message(STATUS "Building python modules for the stable ABI (Python >= 3.12)")
       # public: everything compiled against nanobind (netgen, ngsolve, add-ons) must use the limited API

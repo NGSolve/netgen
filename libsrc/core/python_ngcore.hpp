@@ -461,8 +461,14 @@ namespace ngcore
     T & operator() (size_t i) const { return data()[i]; }
     T & operator() (size_t i, size_t j) const { return data()[i*shape(1) + j]; }
     T & operator() (size_t i, size_t j, size_t k) const { return data()[(i*shape(1) + j)*shape(2) + k]; }
-    template <int N> const NumpyArray & unchecked () const { return *this; }
-    template <int N> NumpyArray & mutable_unchecked () { return *this; }
+    template <int N> const NumpyArray & unchecked () const { CheckDim(N); return *this; }
+    template <int N> NumpyArray & mutable_unchecked () { CheckDim(N); return *this; }
+    void CheckDim (int n) const
+    {
+      if (ndim() != n)
+        throw py::value_error(("array has incorrect number of dimensions: " + std::to_string(ndim())
+                               + "; expected " + std::to_string(n)).c_str());
+    }
   };
 
   // untyped numpy array (subset of the pybind11 py::array interface)
