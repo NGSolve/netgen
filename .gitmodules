@@ -1,3 +1,0 @@
-[submodule "external_dependencies/nanobind"]
-	path = external_dependencies/nanobind
-	url = https://github.com/wjakob/nanobind.git

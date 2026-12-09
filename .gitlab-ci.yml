@@ -84,8 +84,6 @@ push_github:
     - |
         python.exe -m pip install -U netgen-occt netgen-occt-devel ninja cmake pytest-check nanobind==3.1.0
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        git submodule update --init --recursive
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
         New-Item -ItemType Directory -Force -Path $env:NETGEN_BUILD_DIR | Out-Null
         Set-Location $env:NETGEN_BUILD_DIR
@@ -94,7 +92,6 @@ push_github:
           -G Ninja `
           -DCMAKE_PREFIX=C:/python314 `
           -DPython3_ROOT_DIR=C:/python314 `
-          -DPREFER_SYSTEM_NANOBIND=ON `
           -DCMAKE_INSTALL_PREFIX="$($env:INSTALL_DIR)" `
           -DCHECK_RANGE=ON `
           -DUSE_CGNS=OFF `
@@ -185,7 +182,6 @@ linux_mpi:
   stage: build
   needs: ["build_image"]
   script:
-    - git submodule update --init --recursive
     - mkdir -p build/netgen
     - cd build/netgen
     - >-
@@ -194,7 +190,6 @@ linux_mpi:
       -DCHECK_RANGE=ON
       -DUSE_CCACHE=ON
       -DUSE_MPI=ON
-      -DPREFER_SYSTEM_NANOBIND=ON
       -DUSE_OCC=OFF
       -DENABLE_UNIT_TESTS=ON
     - make -j12
@@ -247,7 +242,6 @@ mac:
   extends: .template_mac
   script:
     - python3 -m pip install -U netgen-occt netgen-occt-devel cmake pytest-check nanobind==3.1.0
-    - git submodule update --init --recursive
     - mkdir -p $BUILD_DIR
     - cd $BUILD_DIR
     - >-
@@ -262,7 +256,6 @@ mac:
         -DCMAKE_OSX_SYSROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk
         -DUSE_CGNS=OFF
         -DPython3_ROOT_DIR=/Library/Frameworks/Python.framework/Versions/3.14
-        -DPREFER_SYSTEM_NANOBIND=ON
         -DUSE_OCC=ON
     - make -j5 install
     - cd $BUILD_DIR/netgen

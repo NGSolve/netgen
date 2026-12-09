@@ -179,18 +179,6 @@ endif()
 
 #######################################################################
 if (USE_PYTHON)
-  if(NOT PREFER_SYSTEM_NANOBIND)
-    set(NANOBIND_DIR ${CMAKE_CURRENT_SOURCE_DIR}/external_dependencies/nanobind)
-    if( NOT EXISTS ${NANOBIND_DIR}/include/nanobind/nanobind.h OR NOT EXISTS ${NANOBIND_DIR}/ext/robin_map/include )
-      # if the nanobind submodule is missing, try to initialize and update all submodules
-      execute_process(COMMAND git submodule update --init --recursive WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
-    endif()
-    if( EXISTS ${NANOBIND_DIR}/include/nanobind/nanobind.h )
-        message("-- Found nanobind: ${NANOBIND_DIR}")
-    else()
-        message(FATAL_ERROR "Could NOT find nanobind!")
-    endif()
-  endif()
     if(${CMAKE_VERSION} VERSION_GREATER_EQUAL 3.18)
       find_package(Python3 COMPONENTS Interpreter Development.Module)
       if(NOT EMSCRIPTEN)
@@ -205,7 +193,6 @@ if (USE_PYTHON)
       Python3_LIBRARIES
       Python3_EXECUTABLE
       Python3_VERSION
-      PREFER_SYSTEM_NANOBIND
       PYTHON_STABLE_ABI
       )
 endif (USE_PYTHON)
@@ -325,24 +312,9 @@ ExternalProject_Add (netgen
   INSTALL_COMMAND ""
   BINARY_DIR ${CMAKE_CURRENT_BINARY_DIR}/netgen
   BUILD_COMMAND ${NETGEN_BUILD_COMMAND}
+  BUILD_ALWAYS 1
   STEP_TARGETS build
 )
-
-# Check if the git submodules (i.e. nanobind) are up to date
-# in case, something is wrong, emit a warning but continue
- ExternalProject_Add_Step(netgen check_submodules
-   COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_submodules.cmake
-   DEPENDERS install # Steps on which this step depends
-   )
-
-# Due to 'ALWAYS 1', this step is always run which also forces a build of
-# the Netgen subproject
- ExternalProject_Add_Step(netgen check_submodules1
-   COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/check_submodules.cmake
-   DEPENDEES configure # Steps on which this step depends
-   DEPENDERS build     # Steps that depend on this step
-   ALWAYS 1            # No stamp file, step always runs
-   )
 
 
 install(CODE "execute_process(COMMAND \"${CMAKE_COMMAND}\" --build . --target install --config ${CMAKE_BUILD_TYPE} WORKING_DIRECTORY \"${CMAKE_CURRENT_BINARY_DIR}/netgen\")")
