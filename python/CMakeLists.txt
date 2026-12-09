@@ -35,7 +35,7 @@ install(FILES
 # (nanobind's stubgen writes a package into the -O directory itself, skips
 # underscore submodules and modules the package does not import)
 if(BUILD_STUB_FILES)
-  set(stubgen ${Python3_EXECUTABLE} ${NB_DIR}/src/stubgen.py -q)
+  set(stubgen ${Python3_EXECUTABLE} ${NB_STUBGEN} -q)
   set(pydir ${CMAKE_INSTALL_PREFIX}/${NG_INSTALL_DIR_PYTHON})
   set(py_modules meshing)
   set(ext_modules _meshing)
