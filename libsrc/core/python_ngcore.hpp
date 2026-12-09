@@ -382,7 +382,6 @@ namespace ngcore
       return s;
     }
     std::string Format () const { return view.format ? view.format : "B"; }
-    bool ReadOnly () const { return view.readonly; }
     py::handle Object () const { return view.obj; }
   };
 

@@ -35,7 +35,8 @@ install(FILES
 # (nanobind's stubgen writes a package into the -O directory itself, skips
 # underscore submodules and modules the package does not import)
 if(BUILD_STUB_FILES)
-  set(stubgen ${Python3_EXECUTABLE} ${NB_STUBGEN} -q)
+  # import netgen first, on Windows it adds the directory of the dlls pyngcore needs
+  set(stubgen "\"${Python3_EXECUTABLE}\" -c \"__import__('netgen') and __import__('runpy').run_path(r'${NB_STUBGEN}', run_name='__main__')\" -q")
   set(pydir ${CMAKE_INSTALL_PREFIX}/${NG_INSTALL_DIR_PYTHON})
   set(py_modules meshing)
   set(ext_modules _meshing)
