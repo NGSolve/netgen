@@ -2,7 +2,7 @@
 requires = [
     "scikit-build-core>=0.11",
     "nanobind==3.1.0",
-    "netgen-occt-devel==8.0.1", # single source of the OCC version, see tests/utils.py
+    "netgen-occt-devel==8.0.1.2", # single source of the OCC version, see tests/utils.py
 ]
 build-backend = "scikit_build_core.build"
 

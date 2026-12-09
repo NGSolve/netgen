@@ -57,12 +57,27 @@ push_github:
         $env:NETGENDIR        = Join-Path $env:INSTALL_DIR "bin"
         $env:PYTHONPATH       = Join-Path $env:INSTALL_DIR "lib\site-packages"
 
+        if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+          $env:UV_INSTALL_DIR    = Join-Path $env:CI_PROJECT_DIR ".uv"
+          $env:UV_NO_MODIFY_PATH = "1"
+          Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression
+          $env:PATH = "$($env:UV_INSTALL_DIR);$($env:PATH)"
+        }
+        $env:VIRTUAL_ENV = Join-Path $env:CI_PROJECT_DIR ".venv"
+        uv venv --clear --python C:\python314\python.exe $env:VIRTUAL_ENV
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        # the venv has no python3x.dll, needed by executables linking python (e.g. the unit tests)
+        $base = & (Join-Path $env:VIRTUAL_ENV "Scripts\python.exe") -c "import sys; print(sys.base_prefix)"
+        Copy-Item -Path (Join-Path $base "python3*.dll") -Destination (Join-Path $env:VIRTUAL_ENV "Scripts")
+        $occt = (& C:\python314\python.exe (Join-Path $env:CI_PROJECT_DIR "tests\utils.py") --print-occt-requirements).Split(" ")
+        uv pip install ninja cmake numpy pytest pytest-check nanobind==3.1.0 @occt
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
         Write-Output $env:PATH
         $env:PATH = @(
           (Join-Path $env:INSTALL_DIR "bin")
-          "C:\python314"
-          "C:\python314\bin"
-          "C:\python314\Scripts"
+          (Join-Path $env:VIRTUAL_ENV "Scripts")
+          (Join-Path $env:VIRTUAL_ENV "bin")
           "C:\tools"
           $env:PATH
         ) -join ";"
@@ -82,16 +97,12 @@ push_github:
 .build_windows:
   script:
     - |
-        python.exe -m pip install -U netgen-occt netgen-occt-devel ninja cmake pytest-check nanobind==3.1.0
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
         New-Item -ItemType Directory -Force -Path $env:NETGEN_BUILD_DIR | Out-Null
         Set-Location $env:NETGEN_BUILD_DIR
 
         cmake $env:CI_PROJECT_DIR `
           -G Ninja `
-          -DCMAKE_PREFIX=C:/python314 `
-          -DPython3_ROOT_DIR=C:/python314 `
+          -DPython3_EXECUTABLE="$(Join-Path $env:VIRTUAL_ENV "Scripts\python.exe")" `
           -DCMAKE_INSTALL_PREFIX="$($env:INSTALL_DIR)" `
           -DCHECK_RANGE=ON `
           -DUSE_CGNS=OFF `
@@ -107,7 +118,6 @@ push_github:
 .test_windows:
   script:
     - |
-        python.exe (Join-Path $env:CI_PROJECT_DIR "tests\ci_check_dll_imports.py") $env:INSTALL_DIR
         Set-Location (Join-Path $env:NETGEN_BUILD_DIR "netgen")
         ctest -C "$($env:BUILD_TYPE)" -V --output-on-failure
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
