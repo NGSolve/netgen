@@ -85,7 +85,12 @@ def _check_python_version():
     sys_version = f"{sys.version_info.major}.{sys.version_info.minor}"
     compile_version = f"{config.PYTHON_VERSION_MAJOR}.{config.PYTHON_VERSION_MINOR}"
 
-    if sys_version != compile_version:
+    if config.PYTHON_STABLE_ABI:
+        # stable ABI build: any python >= 3.12
+        mismatch = sys.version_info < (3, 12)
+    else:
+        mismatch = sys_version != compile_version
+    if mismatch:
         print(_get_diagnostics(), file=sys.stderr)
         raise RuntimeError(f"Python version mismatch: compile-time version is {compile_version}, run-time version is {sys_version}")
 

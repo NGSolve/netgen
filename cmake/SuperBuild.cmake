@@ -206,6 +206,7 @@ if (USE_PYTHON)
       Python3_EXECUTABLE
       Python3_VERSION
       PREFER_SYSTEM_NANOBIND
+      PYTHON_STABLE_ABI
       )
 endif (USE_PYTHON)
 

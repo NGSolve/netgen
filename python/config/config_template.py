@@ -23,6 +23,7 @@ USE_NATIVE_ARCH     = _cmake_to_bool("@USE_NATIVE_ARCH@")
 USE_NUMA            = _cmake_to_bool("@USE_NUMA@")
 USE_OCC             = _cmake_to_bool("@USE_OCC@")
 USE_PYTHON          = _cmake_to_bool("@USE_PYTHON@")
+PYTHON_STABLE_ABI   = _cmake_to_bool("@PYTHON_STABLE_ABI@")
 USE_SPDLOG          = _cmake_to_bool("@USE_SPDLOG@")
 
 CMAKE_INSTALL_PREFIX  = "@CMAKE_INSTALL_PREFIX@"
