@@ -499,7 +499,7 @@ namespace ngcore
     }
     explicit operator bool () const { return is_valid(); }
     py::object Object () const { return *this; }
-    DType dtype () const { return DType(attr("dtype")); }
+    DType dtype () const { return DType(py::object(attr("dtype"))); }
     int ndim () const { return py::cast<int>(attr("ndim")); }
     Py_ssize_t shape (int i) const { return py::cast<Py_ssize_t>(attr("shape")[i]); }
     size_t size () const { return py::cast<size_t>(attr("size")); }
