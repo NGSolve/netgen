@@ -9,6 +9,7 @@
 
 #include <cstring>
 #include <array>
+#include <new>
 #include <type_traits>
 
 #include "exception.hpp"
@@ -954,12 +955,14 @@ namespace ngcore
     NETGEN_INLINE void SetSize(size_t nsize)
     {
       if (nsize > allocsize) ReSize (nsize);
+      else ResetSlots (nsize, size);
       size = nsize; 
     }
 
     ///
     NETGEN_INLINE void SetSize0()
     {
+      ResetSlots (0, size);
       size = 0; 
     }
 
@@ -1066,6 +1069,7 @@ namespace ngcore
       NETGEN_CHECK_RANGE(i,BASE,BASE+size);
       data[i-BASE] = std::move(data[size-1]);
       size--;
+      ResetSlots (size, size+1);
     }
 
 
@@ -1074,8 +1078,9 @@ namespace ngcore
     {
       NETGEN_CHECK_RANGE(i, BASE, BASE+size);
       for(size_t j = i-BASE; j+1 < this->size; j++)
-        this->data[j] = this->data[j+1];
+        this->data[j] = std::move(this->data[j+1]);
       this->size--;
+      ResetSlots (size, size+1);
     }
 
     template <typename FUNC>
@@ -1089,10 +1094,11 @@ namespace ngcore
           else
             {
               if (move_forward > 0)
-                this->data[j-move_forward] = this->data[j];
+                this->data[j-move_forward] = std::move(this->data[j]);
             }
         }
       this->size -= move_forward;
+      ResetSlots (size, size+move_forward);
     }
 
     /// Delete last element. 
@@ -1100,6 +1106,7 @@ namespace ngcore
     {
       NETGEN_CHECK_RANGE(size-1,0,size);
       size--;
+      ResetSlots (size, size+1);
     }
 
     /// Deallocate memory
@@ -1125,7 +1132,8 @@ namespace ngcore
     {
       if constexpr (std::is_copy_assignable<T>::value)
         {
-          SetSize0 ();
+          if (a2.Size() > allocsize)
+            size = 0;           // nothing to keep in the reallocation
           SetSize (a2.Size());
           for (size_t i = 0; i < size; i++)
             data[i] = a2.data[i];
@@ -1224,6 +1232,16 @@ namespace ngcore
 
     /// resize array, at least to size minsize. copy contents
     NETGEN_INLINE void ReSize (size_t minsize);
+
+    NETGEN_INLINE void ResetSlots (size_t first, size_t last)
+    {
+      if constexpr (!std::is_trivially_destructible<T>::value)
+        for (size_t i = first; i < last; i++)
+          {
+            data[i].~T();
+            new (data+i) T();
+          }
+    }
   };
 
   

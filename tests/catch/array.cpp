@@ -147,3 +147,27 @@ TEST_CASE("IVec from array-like")
   IVec<2> shorter (verts);         // reading fewer than available is fine
   CHECK(shorter[1] == 20);
 }
+
+TEST_CASE("Array releases removed elements")
+{
+  auto p = make_shared<int>(1);
+  Array<shared_ptr<int>> a;
+  a.Append(p); a.Append(p); a.Append(p); a.Append(nullptr);
+  a.DeleteLast();
+  a.DeleteLast();
+  CHECK(p.use_count() == 3);
+  a.DeleteElement(0);
+  CHECK(p.use_count() == 2);
+  a.Append(nullptr);
+  a.RemoveElement(0);
+  CHECK(p.use_count() == 1);
+  a.Append(p); a.Append(p);
+  a.RemoveElementIf([](auto & x) { return x == nullptr; });
+  CHECK(p.use_count() == 3);
+  a.SetSize(1);
+  CHECK(p.use_count() == 2);
+  a.SetSize(2);
+  CHECK(a[1] == nullptr);
+  a.SetSize0();
+  CHECK(p.use_count() == 1);
+}
