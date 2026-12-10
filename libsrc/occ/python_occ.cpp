@@ -97,7 +97,9 @@ DLL_HEADER void ExportNgOCC(py::module_ &m)
   ExportNgOCCBasic(m);
   ExportNgOCCShapes(m);
 
-  static auto & exc = *new py::exception<Standard_Failure>(m, "OCCException");  // leaked, see python_ngstd.hpp
+  // type only: older OCC Standard_Failure has no what(), translated to RuntimeError below
+  string exc_name = py::cast<string>(m.attr("__name__")) + ".OCCException";
+  m.attr("OCCException") = py::steal(PyErr_NewException(exc_name.c_str(), PyExc_Exception, nullptr));
   py::register_exception_translator([](const std::exception_ptr & p, void *)
   {
     try {

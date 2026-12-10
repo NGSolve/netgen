@@ -207,13 +207,32 @@ namespace nanobind
   struct extract
   {
     handle obj;
+    using TT = std::remove_cv_t<std::remove_reference_t<T>>;
+    // as in pybind11, list and tuple accept any sequence (converted)
+    static constexpr bool is_seq = std::is_same_v<TT, list> || std::is_same_v<TT, tuple>;
     extract (handle aobj) : obj(aobj) { }
     bool check ()
     {
-      std::remove_cv_t<std::remove_reference_t<T>> tmp;
-      return try_cast<std::remove_cv_t<std::remove_reference_t<T>>>(obj, tmp);
+      if constexpr (is_seq)
+        return PySequence_Check(obj.ptr());
+      else
+        {
+          TT tmp;
+          return try_cast<TT>(obj, tmp);
+        }
     }
-    T operator() () { return cast<T>(obj); }
+    T operator() ()
+    {
+      if constexpr (is_seq)
+        {
+          PyObject * res = std::is_same_v<TT, list> ? PySequence_List(obj.ptr()) : PySequence_Tuple(obj.ptr());
+          if (!res)
+            throw python_error();
+          return steal<TT>(res);
+        }
+      else
+        return cast<T>(obj);
+    }
   };
 }
 
