@@ -2114,6 +2114,7 @@ namespace netgen
       }
     archive & Regions<2>();
     Array<optional<string>> bcnames2d_compat;
+    Array<optional<string>> domnames1d_compat;
     if (archive.GetVersion("netgen") >= names_in_descriptors_version)
       {
         archive.NeedsVersion("netgen", names_in_descriptors_version);
@@ -2133,6 +2134,9 @@ namespace netgen
               int nr = fd.BCProperty();
               fd.SetBCName((nr >= 1 && nr <= mats.Size() && mats[nr-1]) ? *mats[nr-1] : defaultmat);
             }
+        else if (dimension == 1)
+          // the edge descriptors are read below and would discard the names
+          domnames1d_compat = std::move(mats);
         else
           SetDomainNames(std::move(mats));
         if (dimension == 1)
@@ -2182,6 +2186,8 @@ namespace netgen
         for (int i = 0; i < bcnames2d_compat.Size(); i++)
           if (bcnames2d_compat[i])
             SetBCName(i, *bcnames2d_compat[i]);
+        if (dimension == 1)
+          SetDomainNames(std::move(domnames1d_compat));
         RebuildFDIndices();
         
         CalcSurfacesOfNode ();
