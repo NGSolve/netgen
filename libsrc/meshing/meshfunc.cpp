@@ -498,8 +498,8 @@ namespace netgen
             {
                mesh.FindOpenElements();
                mesh.CalcSurfacesOfNode();
+               // sets FIXEDPOINT types, must come after CalcSurfacesOfNode
                mesh.FreeOpenElementsEnvironment(2);
-               mesh.CalcSurfacesOfNode();
 
                switch (optstr[j])
                {
@@ -524,6 +524,11 @@ namespace netgen
            }
        }
     while (!meshed);
+
+    // release the elements fixed by FreeOpenElementsEnvironment
+    if (cntsteps > 1)
+      for (auto el : mesh.VolumeElements())
+        el.Flags().fixed = false;
 
     PrintMessage (3, "Check subdomain ", domain, " / ", mesh.GetNDomains());
 
