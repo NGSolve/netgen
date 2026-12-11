@@ -30,17 +30,45 @@ namespace netgen
 
     gp_Dir normestim;
     int normstatus = 2;
-    if (!lprop.IsNormalDefined())
+    gp_Pnt spnt;
+    gp_Vec sdu, sdv;
+    occface->D1 (geominfo.u, geominfo.v, spnt, sdu, sdv);
+    double dum = sdu.Magnitude(), dvm = sdv.Magnitude();
+    // near an apex or pole the normal depends on the direction of approach
+    bool singular = min(dum, dvm) < 1e-6 * max(dum, dvm);
+    if (!lprop.IsNormalDefined() || singular)
       {
         double uc = 0.5*(umin+umax), vc = 0.5*(vmin+vmax);
-        normstatus = GeomLib::NormEstim(occface, gp_Pnt2d(geominfo.u, geominfo.v), 1e-9, normestim);
+        if (!singular)
+          normstatus = GeomLib::NormEstim(occface, gp_Pnt2d(geominfo.u, geominfo.v), 1e-9, normestim);
+        if (normstatus >= 2)
+          {
+            // average the normals around the singular point over the face
+            bool sing_u = dum < dvm;
+            gp_Vec sum(0,0,0);
+            constexpr int nsamples = 16;
+            for (int i = 0; i < nsamples; i++)
+              {
+                double t = (i+0.5)/nsamples;
+                double su = sing_u ? umin + t*(umax-umin) : geominfo.u + 1e-3*(uc-geominfo.u);
+                double sv = sing_u ? geominfo.v + 1e-3*(vc-geominfo.v) : vmin + t*(vmax-vmin);
+                GeomLProp_SLProps lp(occface, su, sv, 1, 1e-8);
+                if (lp.IsNormalDefined())
+                  sum += gp_Vec(lp.Normal());
+              }
+            if (sum.Magnitude() > 1e-3*nsamples)
+              {
+                normestim = gp_Dir(sum);
+                normstatus = 0;
+              }
+          }
         for (double f = 1e-3; f <= 0.1 && normstatus >= 2; f *= 4)
           normstatus = GeomLib::NormEstim(occface,
               gp_Pnt2d(geominfo.u + f*(uc-geominfo.u), geominfo.v + f*(vc-geominfo.v)),
               1e-9, normestim);
       }
 
-    if (lprop.IsNormalDefined())
+    if (lprop.IsNormalDefined() && !singular)
       {
         n = occ2ng(lprop.Normal());
       }

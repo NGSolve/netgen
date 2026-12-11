@@ -2602,24 +2602,24 @@
     "occ_cone_apex": [
         {
             "angles_tet": [
-                15.839,
-                146.28
+                17.668,
+                153.21
             ],
             "angles_trig": [
-                17.986,
-                127.69
+                15.815,
+                120.27
             ],
-            "hash": "ec3f5e569e141aa628cdd12b56944d430d4940781948b8e0f22c9f10e8373508",
+            "hash": "87a0b776590715e71e87c6ba6e1245ae238b8453a2b18e930931e1ae4ccf3246",
             "hash_el1d": "1307d36e77fdb0ba6e21fb03c3df4fc7c12597239a0b3daa245d508c69e9eeac",
-            "hash_el2d": "8f8835d4abe1f4de89bab78e7b828a3874a987510f9f6e92b83778ea19883058",
-            "hash_el3d": "5a95276e411fc11039784de22051026590f817b4a0e003b29eaf1a3eefc933cf",
-            "hash_points": "1bad4043a3fba2f616bc64bf73f27cdc7c1925a87b030208630a90d9e788cde5",
+            "hash_el2d": "88f139b73b35bfd7e5ed63f7498aba532d48664e802af1d78f01cc2ac985f8e4",
+            "hash_el3d": "67a8f2382f4a0e093362a0c949360dbb6abc67654a98fffd7ac519f660b1851a",
+            "hash_points": "aad3a2a049238c53e7cf2e91f6055d04998a4a17708050632ef25b9b9681a8a5",
             "ne1d": 19,
-            "ne2d": 144,
-            "ne3d": 171,
-            "quality_histogram": "[0, 0, 0, 0, 0, 1, 4, 10, 11, 20, 17, 29, 15, 11, 12, 14, 12, 13, 2, 0]",
-            "total_badness": 300.05979403,
-            "volume": 1.0105806178
+            "ne2d": 146,
+            "ne3d": 166,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 6, 10, 16, 23, 10, 28, 18, 9, 8, 14, 14, 9, 1, 0]",
+            "total_badness": 298.98774573,
+            "volume": 1.0088019314
         },
         {
             "angles_tet": [
@@ -2644,87 +2644,87 @@
         },
         {
             "angles_tet": [
-                13.406,
-                155.12
+                13.626,
+                152.26
             ],
             "angles_trig": [
-                15.93,
-                131.62
+                16.672,
+                129.22
             ],
-            "hash": "a035caee540d88f6edb8493c13926a04ebfb0d26c7dc9ce2f7af50f82f2d0fc7",
+            "hash": "43f648af47d4aa774f8e79c17925da543b94bc44061264d91a7d4bf80cd5d5d2",
             "hash_el1d": "29fd5c858e0e18b62687e0be1168d32d256d960588a17a9f2b01385234d3e96d",
-            "hash_el2d": "e0db69aecf627fc161413eb43c0f3dba164588fde2af221e46fed3eccc67b493",
-            "hash_el3d": "171dba135d68f95901ea5c97b4bbcb5072d7fd89c1f62adb58f6c762a2f29fcb",
-            "hash_points": "6aa05c94a802b39df36c44af1afb15425c4b2acf2fc601617e7569fd11023729",
+            "hash_el2d": "2581918496d269ea5593c009d8b2f4c45bfb48e26cd28fba048889105b65f99a",
+            "hash_el3d": "08132e7ac21f8e63a3fd01da8c2d9449c0292d6fa0db87f99e9663afde43648f",
+            "hash_points": "a93a887cf5cff1576b3d51dce9cfa25c6d9349586d912708c5262e3260ce5723",
             "ne1d": 16,
-            "ne2d": 90,
-            "ne3d": 97,
-            "quality_histogram": "[0, 0, 0, 1, 0, 7, 14, 11, 7, 10, 4, 5, 9, 8, 4, 4, 7, 4, 2, 0]",
-            "total_badness": 209.69876545,
-            "volume": 0.98848132044
+            "ne2d": 96,
+            "ne3d": 102,
+            "quality_histogram": "[0, 0, 0, 0, 3, 7, 15, 7, 9, 7, 5, 10, 2, 11, 7, 7, 6, 6, 0, 0]",
+            "total_badness": 217.37649397,
+            "volume": 0.99388586232
         },
         {
             "angles_tet": [
-                19.874,
-                145.88
+                17.668,
+                153.21
             ],
             "angles_trig": [
-                18.375,
-                122.95
+                15.815,
+                120.27
             ],
-            "hash": "f49a348db7d2bc12cef94f608dda44ccc98926bc048a4a5059faf1875d02249f",
+            "hash": "93a538e68273448aeac31c8d167e5c9d5b4f05644102c22e7efacb7d00f8aee9",
             "hash_el1d": "1307d36e77fdb0ba6e21fb03c3df4fc7c12597239a0b3daa245d508c69e9eeac",
-            "hash_el2d": "8f8835d4abe1f4de89bab78e7b828a3874a987510f9f6e92b83778ea19883058",
-            "hash_el3d": "3ce67c3f32ccb8e4ecb304546935da23ffe41038a93ba19d77623d83234575e9",
-            "hash_points": "5a7810b86fd54ad45fd4434b25f9721ffc4320cddf844aef7cb5e3053aa54a0e",
+            "hash_el2d": "88f139b73b35bfd7e5ed63f7498aba532d48664e802af1d78f01cc2ac985f8e4",
+            "hash_el3d": "67a8f2382f4a0e093362a0c949360dbb6abc67654a98fffd7ac519f660b1851a",
+            "hash_points": "abe66986e0d0a19a56b5bb9eba9d0418b7eab48b63f3dd1b44f16756c40ac762",
             "ne1d": 19,
-            "ne2d": 144,
-            "ne3d": 170,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 4, 8, 7, 19, 15, 32, 15, 14, 13, 13, 15, 11, 3, 1]",
-            "total_badness": 288.13388515,
-            "volume": 1.0105806178
+            "ne2d": 146,
+            "ne3d": 166,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 6, 10, 16, 23, 10, 28, 18, 9, 8, 14, 14, 9, 1, 0]",
+            "total_badness": 298.98774572,
+            "volume": 1.0088019314
         },
         {
             "angles_tet": [
-                28.338,
-                132.72
+                19.184,
+                151.46
             ],
             "angles_trig": [
-                22.28,
-                111.8
+                19.687,
+                135.39
             ],
-            "hash": "e921b5fe1a4ec2c48ee8130b4f4cf5236842947a62ea28b3586584998ece474e",
+            "hash": "25b232f6e5f93c11dbcf2dc141ae0d61450e4cbafc5f7e0c213650ef0fbc32d9",
             "hash_el1d": "cbf27e0f9b5645e0cb826a7cabda49465a95950a354aa77a215f38c80785d222",
-            "hash_el2d": "3a926cebeec2823cecfa0060556e09e109af8937a87613c54c9143a00dca44ff",
-            "hash_el3d": "8d7d97f65e350ac727e824ed426560e8f14d29c033eba23773487b7e42b47831",
-            "hash_points": "ce1477e5a41b5a297ec1d698187836011551b9c92178d5742f7023883138f028",
+            "hash_el2d": "8be036db49f1dd8ae38afbd701274efe392ffaaaf2f1ca23a4dd97601e06c715",
+            "hash_el3d": "b27f72fb4ce395fddaa902eb39a4d4cf3d21af44e280d5c986c716c8a5dc834a",
+            "hash_points": "0a5e186a06933b2236a9d47c01a5409765578a161ac455843c6fb8e12619bd9a",
             "ne1d": 26,
-            "ne2d": 234,
-            "ne3d": 444,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 20, 19, 47, 67, 73, 71, 64, 48, 20]",
-            "total_badness": 582.29787492,
-            "volume": 1.0210230846
+            "ne2d": 240,
+            "ne3d": 414,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 1, 2, 4, 3, 7, 17, 32, 56, 58, 71, 63, 61, 33, 6]",
+            "total_badness": 561.95680743,
+            "volume": 1.0212370508
         },
         {
             "angles_tet": [
-                26.931,
-                139.47
+                25.808,
+                138.83
             ],
             "angles_trig": [
-                28.703,
-                112.45
+                28.026,
+                117.5
             ],
-            "hash": "77ec505ba683eb04bf8cd9537fe009b4d075737a548523a04da2cdb190a2cb6a",
-            "hash_el1d": "faf01a8cb86c22879625177c688fe422b70b41d71362cb60a43ef489dcaf1915",
-            "hash_el2d": "fd30b01d78c2f693688e022f421b90b15da29bcc60a7524951c82cd7fb264617",
-            "hash_el3d": "d4b8a5909882637ea794c343c9af60956934a44b5c8e4681686bd290bbc6ea47",
-            "hash_points": "5959cc5e5e79b950fe41c3ca3fba347a7bea5ff265104fbdf8567d9024b36e84",
-            "ne1d": 41,
-            "ne2d": 616,
-            "ne3d": 2650,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 21, 52, 111, 260, 417, 543, 650, 470, 119]",
-            "total_badness": 3225.3368509,
-            "volume": 1.037250664
+            "hash": "67c8165f59bc21ba7f4c61c1d35456197d694207fd251860daf97caa164acc77",
+            "hash_el1d": "8ddceff20237e755e8417e86d893b0423b52ba2cfb0952395bebafd999d51a83",
+            "hash_el2d": "1ac859865ba0b51d4555d19da43c4b871aa4d8657c08066a3f48b67a2b767c72",
+            "hash_el3d": "b100c17c4bcb4b3cb0e9f2090cd33cf1f80c9064017cb7adf89d363980ce1493",
+            "hash_points": "ec169e0a58e46b399bdbb42fca367be10dae99d2f640189257ae63b9670e06d4",
+            "ne1d": 44,
+            "ne2d": 708,
+            "ne3d": 3037,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 25, 81, 158, 313, 481, 615, 666, 508, 174]",
+            "total_badness": 3722.5990341,
+            "volume": 1.0376077397
         }
     ],
     "occ_cube": [
@@ -3249,38 +3249,38 @@
                 12.766,
                 150.43
             ],
-            "hash": "1f3d7fcbf585f20fa2362a969a80ae04153f91f0f6ba764d0772fc1fcbdda9ea",
+            "hash": "8f9bf85b701d2549279b5f1ef54e2b80678c3a19de94e373f0656f8ed1ce5276",
             "hash_el1d": "84ae89bd6ac620a60e8c3c1954871a5978667702be540c68fc68735996c67f79",
             "hash_el2d": "f36f562b49274c23de0dadb1853d9352deb8fb06d4d7dc95a7290d250bd7168f",
             "hash_el3d": "3686274b9d679e93483d213424a8b4bb3ce04a445b397ebe51bcaf9262921fb8",
-            "hash_points": "f2b66596137523afbe8d12f62d7be67a1eec3bca32de03311aea43c2bd0fbbaf",
+            "hash_points": "43345a1fbb7316a5dba5febf490564ed238c27e0daa0028076456deae9c82b9a",
             "ne1d": 65,
             "ne2d": 466,
             "ne3d": 574,
             "quality_histogram": "[0, 0, 0, 1, 5, 11, 25, 47, 89, 80, 73, 79, 42, 33, 25, 22, 21, 19, 2, 0]",
-            "total_badness": 1151.9493694,
+            "total_badness": 1151.9493693,
             "volume": 5.5532060091
         },
         {
             "angles_tet": [
-                13.21,
-                163.58
+                1.2752,
+                177.5
             ],
             "angles_trig": [
                 11.476,
                 150.0
             ],
-            "hash": "3a2f0aa01270908d14af596521ed9fd924677a30603adb67040dd10d1f00788c",
+            "hash": "94172369db33b97e8ee127c1767c575196ebb5ed5ece8223cdbf74ee7b6fe53f",
             "hash_el1d": "9f2e848e28d387504afcdf558cec74a4e22c1709a7078b202c1bdcb58974556d",
-            "hash_el2d": "bfd6555703be43ed422ccf5712adbeaa320437eb61e2aeb839faacebdc1957e1",
-            "hash_el3d": "e9958e1662b20e4f30380fd19965b77b03ed00f74cc4def1eca35ed97a93475c",
-            "hash_points": "cf667aff771dd403e89ddb64b11506d9979c0f4a8b3ad35576eb834c6fb3fc47",
+            "hash_el2d": "fe42a2bfa3b03cf2076fe0372290f6eafd14b0d5caf099f56c84278ed0d6b855",
+            "hash_el3d": "2a8802cf3af6330eb5e670c08627733ba210b3cae5b5fa21902ff8303ce4cdd3",
+            "hash_points": "4d694a6470c14f57e33c550b9262b17460e94eb068d5fa9c8fb66766f129acc7",
             "ne1d": 31,
-            "ne2d": 118,
-            "ne3d": 150,
-            "quality_histogram": "[0, 0, 0, 3, 6, 12, 12, 16, 15, 13, 4, 9, 4, 2, 6, 16, 12, 11, 8, 1]",
-            "total_badness": 329.18356867,
-            "volume": 4.9900570159
+            "ne2d": 120,
+            "ne3d": 126,
+            "quality_histogram": "[1, 0, 2, 2, 3, 9, 22, 20, 9, 13, 11, 10, 2, 4, 3, 4, 11, 0, 0, 0]",
+            "total_badness": 357.76256223,
+            "volume": 5.0204109945
         },
         {
             "angles_tet": [
@@ -3288,20 +3288,20 @@
                 166.5
             ],
             "angles_trig": [
-                8.8935,
-                152.49
+                8.878,
+                152.53
             ],
-            "hash": "3076507d4576633c352bfac68f6dc81b2f17d8826c9c2c10d40e9ead61e642ad",
+            "hash": "82a12e7a09cd6363c58b9862c248d7c89709b61ca9bf135145771e975a95fe0b",
             "hash_el1d": "6d5a14ba69feacc70bdd8e590c6090fdb741c27cecabc4a1a9180b536c40183e",
-            "hash_el2d": "c5dc2d1a87b679849be2f7b80474eb5a294ea62799d0f62e5cf1377290380201",
-            "hash_el3d": "e9b8d43d7f91b845acd139ea6360163e071dee615646201cba0fbd47aad58589",
-            "hash_points": "eb4e8b528b6340219fc20c5ab9c283a4f1568624bf8fc736152c722fb325767c",
+            "hash_el2d": "7ebf9fcd1febeedfb177f7fce2b2bea80c745931d66a112ae20bfea834fa3092",
+            "hash_el3d": "02ec6b4b55a018bd956cd37c71f16889fe59231c9e7c392dfe043879f9579e73",
+            "hash_points": "12c6662277b934d56d7cdabec33771c8e29a625526c3085295aa0bad716cefe4",
             "ne1d": 47,
             "ne2d": 256,
             "ne3d": 369,
-            "quality_histogram": "[0, 1, 11, 29, 27, 59, 36, 31, 28, 18, 15, 24, 13, 12, 16, 17, 21, 8, 3, 0]",
-            "total_badness": 1083.9943848,
-            "volume": 5.3338608954
+            "quality_histogram": "[0, 1, 9, 31, 29, 55, 34, 33, 30, 19, 14, 24, 13, 12, 16, 17, 21, 8, 3, 0]",
+            "total_badness": 1079.6480677,
+            "volume": 5.3309152899
         },
         {
             "angles_tet": [
@@ -3312,11 +3312,11 @@
                 14.785,
                 150.43
             ],
-            "hash": "759b77f6cdc6112a75c6dd8365cad3d5d1714c323cd8b2b074c2bd735408eed3",
+            "hash": "982453f8cdab97144ae699ae65e1ff82f571fb9a62173b499fc52b7713d256ae",
             "hash_el1d": "84ae89bd6ac620a60e8c3c1954871a5978667702be540c68fc68735996c67f79",
             "hash_el2d": "f36f562b49274c23de0dadb1853d9352deb8fb06d4d7dc95a7290d250bd7168f",
             "hash_el3d": "50570117da703a0f594a1844f9908a906bb14bcc13b4558ed4d8f38afb41503a",
-            "hash_points": "2724b1505fd84a609a1d0d459732aea0865ae89dd6b14a9dc23219cb5d63d148",
+            "hash_points": "3ea04d8c0bedc34d1a3499c6f36affdefb11fbe1aff1892413382b89a4a74837",
             "ne1d": 65,
             "ne2d": 466,
             "ne3d": 571,
@@ -3333,38 +3333,38 @@
                 24.908,
                 117.6
             ],
-            "hash": "3944943feda5f0bce22d7ab906735c9bd8c36e96e1e92ab9b7057d4f4c6dd2b7",
+            "hash": "071c3d9f18b909d5b6fe28fd881f15e0536123460fbc68a7bd84c398877f1d6b",
             "hash_el1d": "0ccebf758eb7ea88c82cb34224023ec6d7ae64a3b64efc6cf0ce817b5e175dd3",
             "hash_el2d": "9d3bc78e2480a300c32c31a5a731e91d94146b78f0d975df0f116c644b588794",
             "hash_el3d": "37a6077c9849dd44e3ba5f377949f84f7afaf00dc022e1a3bd9c952cfc500db7",
-            "hash_points": "f81d4f93cd2602245c900a9c55ce7ceabe3da8c9b27f0e63d0d8518dc2a38498",
+            "hash_points": "64b9ef4ec19b68e6e412088e48127be173798cc7c6fb96cb58f25c2fb504d869",
             "ne1d": 93,
             "ne2d": 948,
             "ne3d": 2278,
             "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 1, 5, 13, 55, 101, 212, 311, 424, 421, 376, 282, 77]",
-            "total_badness": 2906.6201003,
+            "total_badness": 2906.6201004,
             "volume": 5.7173064285
         },
         {
             "angles_tet": [
-                21.428,
-                140.89
+                21.661,
+                139.49
             ],
             "angles_trig": [
-                26.598,
-                117.73
+                25.64,
+                118.1
             ],
-            "hash": "65ef37d842e799fdabce914151ae39b5c58f9809fcfd7bec383eb0c4400fd450",
+            "hash": "b6641d78110d67fa8faec24670cb9266183587b0a4489a85b71000c4bdb1593e",
             "hash_el1d": "51de90ea2046727803a1dcccaf1f714e56c8cf85daf1ef9d70cb338984bded7c",
-            "hash_el2d": "b52fe34079d9f0037bd87e1e0ff8850c1df85052a5acbbd39efda249ea0c090c",
-            "hash_el3d": "9f9d534e117f1d92941150b6b1df876b7798955570dcbaf2b1b9f1565c0fb625",
-            "hash_points": "8325bf9c419216fff65aae1e23e7626028fa93f1e99454f9130b474837682fcd",
+            "hash_el2d": "033719d203d7341f78fcbf293834050a89bbe1752583d2c8b69de768ee0a647d",
+            "hash_el3d": "40039feace4d83c9e18bffec4d725c33c852cbeee160ff78e3eae407bafbdcce",
+            "hash_points": "52eedb23868c3d1659f65630d5104df75f9d7a3e8f9e1eb987bfc12941c500af",
             "ne1d": 154,
-            "ne2d": 2598,
-            "ne3d": 11765,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 3, 11, 38, 116, 279, 623, 1096, 1761, 2420, 2593, 2115, 710]",
-            "total_badness": 14361.742157,
-            "volume": 5.8058673134
+            "ne2d": 2572,
+            "ne3d": 11790,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 2, 9, 23, 99, 245, 605, 1084, 1733, 2345, 2639, 2323, 683]",
+            "total_badness": 14331.190039,
+            "volume": 5.8035719157
         }
     ],
     "occ_ellipsoid": [
@@ -3377,17 +3377,17 @@
                 20.763,
                 113.6
             ],
-            "hash": "5c52aa4f9b5b0cac172750eb2e7d8a7ddc6da0076e877faf5da254eba7e7151a",
+            "hash": "8547a6e759cd157972a2f1b920bb103bb6524fa0f19f4278be01ffc97433e2b9",
             "hash_el1d": "4671ab3082d3396c16445c61db14a004d3a643f53c41512786e70c64c42a900c",
             "hash_el2d": "84dfbbcf29ce771705bc93e2af21e6d0005bdcee564c23c42608cb24d5d6c427",
             "hash_el3d": "d4334ccf846f535db3cbd89433ddbab6d8f9c92b3fc8d4a2cb9b3d0862b12d36",
-            "hash_points": "6b5e304814c6068a5b66ec8fe28e561f7a186db202670ef3f83ffe37ae49cafd",
+            "hash_points": "3398b6ae0eb18c676816f1a3044316ec10df576d1895a4be048412f3f78f6f8b",
             "ne1d": 13,
             "ne2d": 336,
             "ne3d": 448,
             "quality_histogram": "[0, 0, 0, 0, 0, 0, 1, 7, 15, 32, 64, 57, 86, 48, 41, 32, 26, 22, 8, 9]",
-            "total_badness": 725.16182037,
-            "volume": 8.0492918996
+            "total_badness": 725.16179808,
+            "volume": 8.0492919031
         },
         {
             "angles_tet": [
@@ -3398,17 +3398,17 @@
                 17.595,
                 142.03
             ],
-            "hash": "5595dbf7c5800d4ae6c101135c1faa0194f375234ac8b7f08df9d0479420cf6f",
+            "hash": "9b3ea4b723ea869c2bf6475e1ab002c9bdd063e16d4ae58496be5980e81a833a",
             "hash_el1d": "6e30701cefde4542c068fb8cd2983977cda7a28e9ef1235c85c288a52c2f1bcb",
             "hash_el2d": "9954b862ca70f98f159ca620fe1f492f4cb2ec6ac732295dfb789e93cb49d041",
             "hash_el3d": "3b568ee0350c604c3758a8534273940736a4b917d780767938ae497b86fc1b99",
-            "hash_points": "1b6848ddc6882615614615aae11d488716e671e37b0e87e508b46ac298e2874b",
+            "hash_points": "fb70b7ad2eda3029dcd0a96a7bcd1469fa1ce0652fe94f101536d57f29ff7aa1",
             "ne1d": 7,
             "ne2d": 98,
             "ne3d": 150,
             "quality_histogram": "[0, 0, 4, 4, 14, 14, 24, 49, 18, 5, 4, 1, 5, 1, 4, 2, 0, 1, 0, 0]",
-            "total_badness": 453.65294514,
-            "volume": 7.4089651018
+            "total_badness": 453.65294475,
+            "volume": 7.4089651028
         },
         {
             "angles_tet": [
@@ -3419,17 +3419,17 @@
                 13.655,
                 151.19
             ],
-            "hash": "05b42423286352955f72e48f6ca4708d9072f20a62854eb295f5d94f137c20f8",
+            "hash": "c014318b34fdde3a99c2c386f799f109e0afd0eb49a4a43f642c666b8ca466c5",
             "hash_el1d": "382c49912a35b1a197123b910313531d74fe56dcf4613f74852ae04d216103d0",
             "hash_el2d": "8dc156df274aa5face7de3f540576a793b41c0f9fcb8813b8b5431ad03d5ea11",
-            "hash_el3d": "cbc8d7df8734bc3976d4a1ad151947e63a02219c70ef94daf5f7bc80029162c8",
-            "hash_points": "19d90e1dba84c7d15351f331456c0c0919d14ee1a7acde237cf9854dbf87b98d",
+            "hash_el3d": "2db4b0715401a8b173525c5ad0e671ee42fdeabf683e064ce537757837a51e22",
+            "hash_points": "235beabd508f2c67ef0343b4360da7d07cab7332fcf0eb2968cd6079f1e0593e",
             "ne1d": 10,
             "ne2d": 204,
             "ne3d": 394,
             "quality_histogram": "[0, 4, 18, 24, 63, 99, 54, 21, 14, 19, 19, 20, 10, 12, 7, 4, 6, 0, 0, 0]",
-            "total_badness": 1395.4653877,
-            "volume": 7.8486088641
+            "total_badness": 1395.4653573,
+            "volume": 7.8486088752
         },
         {
             "angles_tet": [
@@ -3440,17 +3440,17 @@
                 21.11,
                 113.63
             ],
-            "hash": "ecc5ef191bf68fa5360f15412412acde7374f64bccd05aee60cee1ac0ff0c9ae",
+            "hash": "fe5a5c5df6db7006810dab0eba1c2aa442c917e63b5d0251e187456b6cc71690",
             "hash_el1d": "4671ab3082d3396c16445c61db14a004d3a643f53c41512786e70c64c42a900c",
             "hash_el2d": "84dfbbcf29ce771705bc93e2af21e6d0005bdcee564c23c42608cb24d5d6c427",
             "hash_el3d": "a431432de76d77c9c6165aab9073972ec5aa4c9426f7f9f73607e5a88f618c96",
-            "hash_points": "887a51c25fe59265f883736486e6f0b0c3937ea02debff3664183b8100b2056b",
+            "hash_points": "5b8c5c3fa615f7d60571c33ce62edfd756cfca665bb831db9c503d0f142fed39",
             "ne1d": 13,
             "ne2d": 336,
             "ne3d": 440,
             "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 7, 14, 30, 67, 74, 77, 52, 35, 26, 29, 14, 10, 5]",
-            "total_badness": 719.8529046,
-            "volume": 8.0492918996
+            "total_badness": 719.85287738,
+            "volume": 8.0492919031
         },
         {
             "angles_tet": [
@@ -3461,38 +3461,38 @@
                 23.33,
                 121.59
             ],
-            "hash": "52b31003eda514cc57e8918b8d696eaabc701166c2a0248638f9c47e4a5dc94c",
+            "hash": "acd792ba92955b87c8c81ab2e13c6c34fcd4408c30bedf696f6162c22621e238",
             "hash_el1d": "091fac7439f37adcb84cb298b6b738619ec98de7be5498edeba59a49afbc0f17",
             "hash_el2d": "a71d978e7ed65dffc258363a90e0cd3300a623096b33f56f94547aabb4af664c",
             "hash_el3d": "8ddc2bf3f60dafed11e25a864ef2bbfb222b0e41799b69c5a278f2177058d9f9",
-            "hash_points": "c94adee1d5f59bf1de9a448982375fc991a289bace0b944ba346b0ae9557e08f",
+            "hash_points": "0eec5a5befe70d360fde494bbc6dd11eb69b9fbf0a49c95fa8f0e1baade24eff",
             "ne1d": 19,
             "ne2d": 686,
             "ne3d": 1421,
             "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 33, 81, 126, 170, 204, 224, 209, 197, 133, 30]",
-            "total_badness": 1908.6339112,
-            "volume": 8.2103289645
+            "total_badness": 1908.6339124,
+            "volume": 8.2103289616
         },
         {
             "angles_tet": [
                 24.511,
-                137.91
+                137.92
             ],
             "angles_trig": [
                 24.841,
                 119.49
             ],
-            "hash": "e3bebebcc7b4260cbe0c16388cd16370e8131191608bc17ff022d93b1fc0f2ac",
+            "hash": "4f62febffafd1d948745cdd93fe099b5bda676ed5a5f9726578d5d48d567e2bb",
             "hash_el1d": "bf68c18eef2911cfb34a6f64a17d96708c826aacbaf96c8ea8bc9b4f0eb3ddd0",
             "hash_el2d": "a1bea61d8d57efdff1d682996c915fa8afcc0a0e9aa1b9805964355ca344d71e",
-            "hash_el3d": "e7d915b4b2d2bcb7ecdcff7d9240c0262dfd6e70745a52c17e1abfd5b0ef4ac6",
-            "hash_points": "f12c708bb715b2377809126a9ec7761776e7dd76ec6bfe1d459f6c6a531c1811",
+            "hash_el3d": "a1769d8e364a3d15d6c8a0bdb36ecf9b93b8f198cce5b47508f23d51851b39b8",
+            "hash_points": "1355eba6e8477d5a13d2677eacfd1446e46347145949dfc917fa13dcfa277e19",
             "ne1d": 31,
             "ne2d": 1728,
             "ne3d": 6174,
             "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 35, 85, 251, 433, 653, 974, 1208, 1296, 926, 307]",
-            "total_badness": 7686.7544234,
-            "volume": 8.3092964646
+            "total_badness": 7686.7565699,
+            "volume": 8.3092965881
         }
     ],
     "occ_fichera": [
@@ -3626,129 +3626,129 @@
     "occ_half_cone": [
         {
             "angles_tet": [
-                15.687,
-                148.29
+                20.535,
+                141.92
             ],
             "angles_trig": [
-                21.205,
-                116.08
+                19.725,
+                120.95
             ],
-            "hash": "0c02e1fdd9fc533635118a152b63ecbcd5dbf6785cee5614e07866e086d0b35d",
-            "hash_el1d": "348496f994e19fa2390eb4267d3140189f954fe0fd6b5dea51d67f93ecb997b4",
-            "hash_el2d": "b91b85a6e1f63c67c7fa1e853410609330978854bfdb7d751d4631adda807830",
-            "hash_el3d": "b399561b867e4ffbbc9a4f537729de7413af3ab6a9eb2bb5bf514476d20024f7",
-            "hash_points": "1b13a34d0b44abb2590e2dbf7971c43203b6ebb3d86775e729b69c82a3a41345",
-            "ne1d": 23,
-            "ne2d": 88,
-            "ne3d": 97,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 1, 1, 2, 1, 9, 3, 14, 11, 11, 10, 15, 10, 7, 2]",
-            "total_badness": 140.9684346,
-            "volume": 0.50192884937
+            "hash": "89aa90260198fcb9c251c6cccbfe11c7b2ade339ff61e0173edcdd1496af2695",
+            "hash_el1d": "be222a65168d97ccae16022cf111c6b0f432cd2587ebfe5111a675fb64871529",
+            "hash_el2d": "c8e6d170c8be960f3a56ac9849a43e0f02a7ab7882d4e2fd5925540254e0ce45",
+            "hash_el3d": "89fd7babfaedaca711e02d67d343a4baf1b0f6847b498eae24c58ace9bd9ef07",
+            "hash_points": "4e82ed3b76f6561e802d47126b063a10b4bfce71ccca88fda1297c1cc934b2e9",
+            "ne1d": 25,
+            "ne2d": 92,
+            "ne3d": 93,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 3, 4, 6, 5, 10, 13, 7, 10, 14, 13, 4, 4, 0]",
+            "total_badness": 144.50179933,
+            "volume": 0.50209738322
         },
         {
             "angles_tet": [
-                36.948,
-                108.63
+                37.709,
+                115.31
             ],
             "angles_trig": [
                 30.625,
-                107.13
+                110.04
             ],
-            "hash": "572ab3bc58e7bf991c5317565b3af76a9925931d85178386fc6258f38d116352",
+            "hash": "6f60d4b17b0a22bedeaa91d6e17eb367c2b7d84388fa5b556b339dc874ea1919",
             "hash_el1d": "747ca3eaac70ce1bb8cc4e04fae45e6c64f9096c5b785805ba57a3992bf773af",
-            "hash_el2d": "a55b6c3adbe670df97e266dd1dcd7c1e47b6d669ebc065796e4aad791f72fe26",
-            "hash_el3d": "64ae9ad2aec1ea2a5bd5a3bc34f53e973210d9c95c367ea35a5c3d8c2f1f05fc",
-            "hash_points": "4b0b24d05f3807dc8430b3ae8e96fb17dab02321a48293d12c90310eb54959db",
+            "hash_el2d": "4e900fb80ced66525cefb296eab0002dff32502b91d6c7945b9f21da58f417c8",
+            "hash_el3d": "42641664df1727285542d6290943785f0080b5b374ec8dbce0b4eb256bcb9178",
+            "hash_points": "d62ee22d8fcfe31ccb013dc5af0206b86a84a58d392c33a450b4c59d2a0688f5",
             "ne1d": 13,
             "ne2d": 22,
             "ne3d": 14,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 5, 1, 2, 2, 2, 0, 0]",
-            "total_badness": 19.335556953,
-            "volume": 0.46264529896
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 1, 4, 4, 1, 0, 0]",
+            "total_badness": 18.649370645,
+            "volume": 0.46451595302
         },
         {
             "angles_tet": [
-                20.571,
-                141.44
+                24.401,
+                131.12
             ],
             "angles_trig": [
-                21.536,
-                107.69
+                25.455,
+                101.17
             ],
-            "hash": "ba2f225099cca95f61e97472ce4bf5ab4466fa54cc7ccb95c0784e51b8caf4f5",
+            "hash": "a3d8b87f9dbdb063e63e8a870009338e64edf77668f8c0f9d457c1342d64129b",
             "hash_el1d": "450cd8f93fff366f5a0ad125ab7d008687bca66a5bd7c8e9cf124bd27d7da1ca",
-            "hash_el2d": "949de8d72b6795f03de4872243029409a221a1b2ab2c214b0194000893f85711",
-            "hash_el3d": "a5887667e4f71f4ce4ada6d0f1976c42db0394c1d6f4871f28ee4645890fcf8f",
-            "hash_points": "97047b85957fae1763cc4decf15a970dccc85c63f0d8f92cf922022250be587d",
+            "hash_el2d": "b37365094052871a7a9b9d2bcf4e80c695bdba0cb2f7bd298cfc9341e2c1cc61",
+            "hash_el3d": "65dbaea7b72a4e69df11423a5be1e85ab6b4535ecb6a7a05cd8cb888a06d4478",
+            "hash_points": "29f1fbed837bf079c63a5ed135ca8e41d2bbeba982ab0fd696f7e7e67fa02721",
             "ne1d": 20,
-            "ne2d": 60,
-            "ne3d": 56,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 3, 1, 4, 4, 6, 11, 13, 5, 5, 0]",
-            "total_badness": 78.63382367,
-            "volume": 0.4976033277
+            "ne2d": 64,
+            "ne3d": 60,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 3, 2, 7, 10, 8, 15, 4, 4, 1]",
+            "total_badness": 82.933425866,
+            "volume": 0.4995274859
         },
         {
             "angles_tet": [
-                26.332,
-                133.82
+                25.427,
+                136.23
             ],
             "angles_trig": [
-                24.668,
-                112.61
+                24.173,
+                118.93
             ],
-            "hash": "7b62c08529ff6f13b61aade5a7867562c7efec819312a8e56bf3fdd50af52f02",
-            "hash_el1d": "348496f994e19fa2390eb4267d3140189f954fe0fd6b5dea51d67f93ecb997b4",
-            "hash_el2d": "bc30dbf9da16ca5a63e27cd2107a092d8ddef2466baf219288683c57c4b108c2",
-            "hash_el3d": "fcc6ae3dab5ab048354404887806ae15950fcee6cb3e57d638a6ed9d19cb40bb",
-            "hash_points": "ae10b44057e65b604036a3660f01ebc92419ad5967cd7c04b3397c3e3101f33e",
-            "ne1d": 23,
-            "ne2d": 94,
-            "ne3d": 103,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 11, 10, 11, 13, 16, 17, 12, 3, 4]",
-            "total_badness": 143.37976451,
-            "volume": 0.50288921895
+            "hash": "86157474628f79d61ccca79b9229fb776443f0695537a08e5acd748910b20bd6",
+            "hash_el1d": "be222a65168d97ccae16022cf111c6b0f432cd2587ebfe5111a675fb64871529",
+            "hash_el2d": "59bdea0c00abe9539046085ac9acada2dfdac103a2c79d5e654d5e570cd94c1c",
+            "hash_el3d": "7fe8225b0cf9584753b20542895b9d7fc6fbb40ad6368377d7853570cfdee4fb",
+            "hash_points": "1b7c5e7ea7acac9310f0e164df10de0a18d7c553ac92e56623dc605c2b444f82",
+            "ne1d": 25,
+            "ne2d": 90,
+            "ne3d": 96,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 1, 7, 5, 9, 9, 14, 10, 10, 18, 8, 3, 2]",
+            "total_badness": 140.70804896,
+            "volume": 0.50261972203
         },
         {
             "angles_tet": [
-                23.811,
-                129.74
+                24.411,
+                134.48
             ],
             "angles_trig": [
-                27.286,
-                106.26
+                28.08,
+                113.54
             ],
-            "hash": "039a864d8d80fdccb0c121dfb8e59098a66676ddd3361d8de6bb53f081513cd8",
-            "hash_el1d": "5c135b6562cac1794c83e30e6711974746ea6c0978c516456b423d41641d630e",
-            "hash_el2d": "13c59ea7a4f5014b1eeeb58cdc992f1338f89a9e0a493519775ad331824b2614",
-            "hash_el3d": "39070e48e2b766cdd4dd9f1d42962ff0154f4c5f1290a6e6a5f02c9b0db55c4f",
-            "hash_points": "3f3cfe401fa529de3c337ec32dff536b82b01a91f1706853aef9643eb9f10f34",
-            "ne1d": 37,
-            "ne2d": 180,
-            "ne3d": 262,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 7, 13, 26, 36, 51, 55, 36, 26, 10]",
-            "total_badness": 337.42139523,
-            "volume": 0.51469183006
+            "hash": "4c183b350a8267d1241f177d4ed222919cdb6618beab87b379b3cff19dc5535e",
+            "hash_el1d": "0aedd3be2769b6f567d155352cf8b555188350ef7495256c541b2ee8ced7998c",
+            "hash_el2d": "9c26430cb8546e0bc03fd9c2f5bb34c437ee808e84e41dfa7bad09a4bff2a00c",
+            "hash_el3d": "e0b7e3079598332bc2767659e8020eb548316f0ad94a52775e90374fd352944d",
+            "hash_points": "0cd2904799a7c01a450e8459cc924a472206eafed6813989e7b47a4024c383e4",
+            "ne1d": 39,
+            "ne2d": 186,
+            "ne3d": 269,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 1, 0, 0, 4, 3, 7, 19, 32, 41, 47, 54, 30, 19, 12]",
+            "total_badness": 357.06188301,
+            "volume": 0.5137360901
         },
         {
             "angles_tet": [
-                27.159,
-                130.48
+                24.527,
+                139.47
             ],
             "angles_trig": [
-                28.14,
-                108.12
+                25.906,
+                111.24
             ],
-            "hash": "090e8f98de7859d026ae41e16bc0614b81d3f75b523772091420f00d1453d1f0",
-            "hash_el1d": "6ca868638a15d730417727973dcc6f7a932df3ece3954d7033024ff8929c1a05",
-            "hash_el2d": "a38bde48a222a1a1ea6d2927ab48133ab000e2950a22ddee1326bd04fcffecf5",
-            "hash_el3d": "01a40e65197df1b99dbd26e28e488616ff18c459dd1ce2b2dddfb481ec1c1725",
-            "hash_points": "68086024723a6b3b1078e17d7e2f3214e1b10fee35401799fe268468d3fabc07",
-            "ne1d": 58,
-            "ne2d": 436,
-            "ne3d": 1164,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 17, 29, 85, 128, 199, 242, 250, 168, 44]",
-            "total_badness": 1443.8427923,
-            "volume": 0.51894762337
+            "hash": "afe78a271821be5dd10e1c98d2f4a081eb0499c6d02103cdb7064e3ed80dbacc",
+            "hash_el1d": "8af48183b96510dde3802f51ce36334ed1f6219996b91f5c8232e5cd54cec8b9",
+            "hash_el2d": "d3d6a9bda33254607e81f31827fcdddc9cc0e75268b70d7090b3845c9a3ee3b8",
+            "hash_el3d": "a8df2001e91c24581f98ae0d887419b9049f723a5c2ee1df10988a3a3b82df88",
+            "hash_points": "cbbc6211e697414a96cc9e57f4e32a72fbb547bb2862dff7cfebbe160d60d678",
+            "ne1d": 70,
+            "ne2d": 570,
+            "ne3d": 1394,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 6, 21, 34, 70, 161, 240, 282, 287, 210, 78]",
+            "total_badness": 1725.8622409,
+            "volume": 0.51940511051
         }
     ],
     "occ_lshape3d": [
@@ -3882,23 +3882,23 @@
     "occ_matrix": [
         {
             "angles_tet": [
-                7.9329,
+                7.9617,
                 167.94
             ],
             "angles_trig": [
-                7.1274,
+                7.0428,
                 150.39
             ],
-            "hash": "6bb692c3ba03f579d219a440bbea7cfa9840675c7c44a3e45282e51e5cee92e8",
+            "hash": "427e7d5ff404b9348ffc6646a5af86ec2250a1269ba6f60041b53b9bf3d93577",
             "hash_el1d": "7dd1c14a26b86d3bf91b8f9817b229f1519aa03dcd3ffff265fdb5c6b6d097a7",
-            "hash_el2d": "377eb045810497c58ee7045f9f5989973feed40dc6c76f25319f7912dba16d2b",
-            "hash_el3d": "fc72c9d0a28c2229ba867decc5153b78e3955429976c061b05cef0da56fe344c",
-            "hash_points": "daa1b4cc18bf82d5aa8f165d929de7827fa7b8e118869d4db66db94daea83031",
+            "hash_el2d": "4b7509a90a67fd372453070200b24ba38a236e8fa5855bea67e0bf6ce7636aac",
+            "hash_el3d": "4f5bde37dc705913fa448f591dbb293fe6fd14676371982fadd7fd471006ab2a",
+            "hash_points": "8de03cd9c84e0d1530a927778acf53d83f69cb2fa1a9125c40cdd072d8e0e005",
             "ne1d": 163,
             "ne2d": 1422,
-            "ne3d": 5968,
-            "quality_histogram": "[0, 0, 1, 9, 48, 40, 36, 45, 79, 163, 286, 432, 604, 762, 820, 869, 759, 572, 357, 86]",
-            "total_badness": 8865.255872,
+            "ne3d": 5986,
+            "quality_histogram": "[0, 0, 1, 9, 45, 43, 37, 45, 56, 172, 300, 402, 633, 746, 875, 808, 764, 572, 377, 101]",
+            "total_badness": 8867.5494604,
             "volume": 1.0
         },
         {
@@ -3913,16 +3913,16 @@
                 8.3548,
                 144.87
             ],
-            "hash": "bd8673de749df882e297818f38d37a24dc4c4b272d0a1d1acdce1688ccca7261",
+            "hash": "c037396cae626d5d8de93b0784e7ea31b32b83c342ff6e38f886571f4dd4d968",
             "hash_el1d": "4bc63a97463226dcbd27a783514d169e980085b4d210b20df7e64262ba293dea",
-            "hash_el2d": "901cf49665e9cb181879bc24de4237db3fc9d530cfee2c2f1f9225b53bf054b1",
+            "hash_el2d": "b7219cdf913c3483b51a70d2da8685fe3cacb06224abd5438fd395c168d0cd19",
             "hash_el3d": "cc51add98f98e7170b9ee98509732bd37c35e159b05d35165e70eeff952fd333",
-            "hash_points": "9226e445440611c0cf7aa1d9e075c8901812cab9e8ec8030302858995b588d46",
+            "hash_points": "e8026e5f66749d472fd88e87203c081395a3108c79b1975ea4ee2fac83076f7f",
             "ne1d": 185,
             "ne2d": 1150,
             "ne3d": 4309,
             "quality_histogram": "[0, 0, 0, 4, 14, 29, 67, 83, 138, 207, 301, 386, 490, 541, 562, 533, 434, 279, 198, 43]",
-            "total_badness": 6767.899855,
+            "total_badness": 6767.8999481,
             "volume": 1.0
         },
         {
@@ -3934,37 +3934,37 @@
                 9.0982,
                 153.46
             ],
-            "hash": "ad45a3c0c3c78a08e230380bb0ae97e107cb74352ff7f63e8e3d2285acb3d055",
+            "hash": "85c384f40c8edee7598558a00bf41ce4ae6499973af2d9e6fd656d1038715859",
             "hash_el1d": "0a99b60be379dfdc560348497f8f0ab29b532c9dca517d78d0a7803602923faa",
-            "hash_el2d": "4e1654aafa4d15d673db227e947824e0b2e5286489a6bf89828c3df730792949",
-            "hash_el3d": "76b0e9658df6314bc111add85c7cdddbb07502994b0c814a0e0f4192cf7943d7",
-            "hash_points": "c02627552b910604f21fa17b8a11ca855c517bbbbe76167cb1b28435de6947c6",
+            "hash_el2d": "74553a03b80553574fea535b623bf3fdb7d8460999d3037f04322fe5aaa6c08d",
+            "hash_el3d": "09e377b54bd57ac8605096d506f92fb8fa3964e0bca3065f8814217e4d2e5c64",
+            "hash_points": "9361889a946849b731656ed472e8c42584fdc969398b8f95dd69559a6fe5dd87",
             "ne1d": 281,
-            "ne2d": 2556,
-            "ne3d": 15328,
-            "quality_histogram": "[0, 0, 1, 21, 54, 35, 24, 62, 118, 177, 349, 643, 1007, 1543, 2151, 2586, 2627, 2171, 1377, 382]",
-            "total_badness": 20898.399132,
+            "ne2d": 2548,
+            "ne3d": 15219,
+            "quality_histogram": "[0, 0, 1, 21, 56, 37, 20, 53, 128, 163, 345, 606, 1064, 1523, 2118, 2518, 2628, 2182, 1362, 394]",
+            "total_badness": 20737.029966,
             "volume": 1.0
         },
         {
             "angles_tet": [
                 15.655,
-                153.94
+                147.87
             ],
             "angles_trig": [
                 11.059,
-                131.1
+                132.59
             ],
-            "hash": "82e89a57b77115020285308484043629b0b61d66410bf3fe0005698c6e1b1527",
+            "hash": "e420a43a65d7e8adb56392496474faaaa1da045140b4231ad066408084ea1334",
             "hash_el1d": "dd4ec93da5fea0bf3b87e359a2d6ec9962d8803f2fb531e8e42cc1cc9562b749",
             "hash_el2d": "30f137e4383468ebdadfb569a36871541b4b7b09a1b69050e9dde40136933e0f",
-            "hash_el3d": "01203174ab523a6e73572c5948805776876816a00d641698f7290a130207dfab",
-            "hash_points": "5337975a81a7445a640e7cbb0c63c6c3587a8d2eda12421268ec942c3f049fb1",
+            "hash_el3d": "1aa207732500e1a84e8ebb0671e049d5accfdd37624ae9b989e773d60c9fe80c",
+            "hash_points": "2bd8272e993cd0f023f63903464a6e386d556d9f2078555c36fefa59a47e74f9",
             "ne1d": 374,
             "ne2d": 4922,
-            "ne3d": 48115,
-            "quality_histogram": "[0, 0, 0, 0, 2, 4, 6, 41, 72, 209, 422, 918, 1850, 3289, 5444, 7833, 9680, 9420, 6876, 2049]",
-            "total_badness": 60627.516609,
+            "ne3d": 48082,
+            "quality_histogram": "[0, 0, 0, 0, 2, 4, 5, 40, 74, 213, 414, 903, 1823, 3305, 5427, 7808, 9650, 9507, 6842, 2065]",
+            "total_badness": 60556.646427,
             "volume": 1.0
         },
         {
@@ -3976,40 +3976,40 @@
                 20.404,
                 125.05
             ],
-            "hash": "df6ec14cc85e6a2a3aeedf5794462137667800326dfab20dee2af529a6fea9d3",
+            "hash": "280ec717ee953f759c6d4e97ac91ff166c1aa2e7e50ee140efaf0549cc6149eb",
             "hash_el1d": "bdddc9bf53cf604da8231d438e2605d243c5d62584b8312001944ed87abb17c7",
             "hash_el2d": "08825f1e3496483612a4187239f294aba991e015781be4c389cbf9cf5c91c2d8",
-            "hash_el3d": "871d041a2461dfb6340885e66ec145d90c368254b5e3880e2dab6d0bc27c9b04",
-            "hash_points": "d768165d6d36a8546482bfc7d883f68ed2f2d6b99b1e23f43cf681f34efc75be",
+            "hash_el3d": "675ac660b406c0e11e9e49b44233d2e774375b0e6b784a8737dffed056e47408",
+            "hash_points": "e826be870e38541d4f21008220018eb272863935b540507413e0ac9fe0225c25",
             "ne1d": 533,
             "ne2d": 11334,
-            "ne3d": 200580,
-            "quality_histogram": "[0, 0, 1, 0, 0, 2, 3, 18, 65, 185, 533, 1326, 3448, 8066, 16388, 28491, 41219, 48108, 39710, 13017]",
-            "total_badness": 241927.57787,
+            "ne3d": 200632,
+            "quality_histogram": "[0, 0, 1, 0, 0, 2, 3, 18, 65, 183, 532, 1314, 3446, 8125, 16418, 28500, 41252, 48064, 39664, 13045]",
+            "total_badness": 242003.08985,
             "volume": 1.0
         }
     ],
     "occ_pencil": [
         {
             "angles_tet": [
-                21.755,
-                139.22
+                20.088,
+                151.27
             ],
             "angles_trig": [
-                19.945,
-                124.31
+                20.838,
+                127.56
             ],
-            "hash": "b783ca7f800f237ed295d52ed73125f6f4ea1912a0767f3d26b374ed13c02e11",
+            "hash": "da8dddbb4527789e878f8939130862fcf95e5e694aa256ba2019cc8e6fb4bca2",
             "hash_el1d": "25c46767a3534280a162407e9f31480f97577fc207c7e2c6f0e64f4d681c3567",
-            "hash_el2d": "498024e2cba5427d58164d02a872f52d94da472370accd0ed27c19d30c1aa230",
-            "hash_el3d": "a82d28cc42190cdb5095bebf89ced0229a4289271ac09ac93e74bf1b001962b9",
-            "hash_points": "fbcfdb34bde863107896053c36b7e54bbe7b17ceae5486f24c230e72f5147767",
+            "hash_el2d": "eedf296c1f16fd99df5e5653b8357dc87a634c646d4d998f03c2eda6c9a39328",
+            "hash_el3d": "1cd640f5e14baea42bc52d8ce243d2bb99f0c0ebc02c01c7bc84e0ec304405bd",
+            "hash_points": "2734588cdf4421201986283b6619bd8f1e6fb51466e4c1aee47a23c13f9f3218",
             "ne1d": 34,
-            "ne2d": 255,
-            "ne3d": 368,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 4, 7, 7, 13, 26, 32, 59, 51, 55, 53, 43, 13, 5]",
-            "total_badness": 524.26571115,
-            "volume": 7.0747869257
+            "ne2d": 249,
+            "ne3d": 361,
+            "quality_histogram": "[0, 0, 0, 0, 0, 1, 0, 6, 7, 15, 30, 16, 35, 50, 53, 43, 51, 40, 11, 3]",
+            "total_badness": 533.64571569,
+            "volume": 7.0725536481
         },
         {
             "meshing_failed": true
@@ -4023,9 +4023,9 @@
                 16.15,
                 139.16
             ],
-            "hash": "e0bd6dad307ef572ad231808e0222d9e6ffd58c8ac06015cbcc70a7e377f6626",
+            "hash": "19d2f295e49bf075baf9109f9e2b18d5e5ba724870c2aca2db6e11b778e04523",
             "hash_el1d": "917da5e00464a49c60e137b2d11eab4ab6aa4d122c74edd5bd08d7fc846832d8",
-            "hash_el2d": "133ee7165ddc7241f3a56e041221925de7db06628eb75ab62a4d84427262b85a",
+            "hash_el2d": "33b2d4b78f8c01e4790be0c49859cd2609fe70d077d10b06f336f4a71c07ea01",
             "hash_el3d": "fab8ce9d657ccae3defdfc927c5bdc361641a523992491e9df671e96b8af3800",
             "hash_points": "83aa24c674a25371bfb61eadba206e3db00cbd93fc22fc09bd518b4504fa8764",
             "ne1d": 25,
@@ -4037,48 +4037,66 @@
         },
         {
             "angles_tet": [
-                21.755,
-                139.22
+                11.482,
+                153.47
             ],
             "angles_trig": [
-                20.371,
-                124.0
+                21.941,
+                121.22
             ],
-            "hash": "09489fdde1950d0705ae9753e20088b1c36fb9878714f1615212972fba249e45",
+            "hash": "31ef74bc7e7217679880aa74af31b2789482e1d1acdf4bc59905c7afb22708af",
             "hash_el1d": "25c46767a3534280a162407e9f31480f97577fc207c7e2c6f0e64f4d681c3567",
-            "hash_el2d": "498024e2cba5427d58164d02a872f52d94da472370accd0ed27c19d30c1aa230",
-            "hash_el3d": "9d7a10a2d45dcfeb888ef339b6ea972c5a3fe61b37684fb593e422b29f897cc4",
-            "hash_points": "edfedffa72e6a5c74c63bc2061108175a48e61a9c9c598b9df8c3f2fc436626b",
+            "hash_el2d": "eedf296c1f16fd99df5e5653b8357dc87a634c646d4d998f03c2eda6c9a39328",
+            "hash_el3d": "f4070948c3360f95494a37928f9d60b5874c0de54ccd2702b541d68d53225700",
+            "hash_points": "63acc328d6784ef9966773c3c8776bc4f8804a22f1a8cbdf7ebae9f127595fbe",
             "ne1d": 34,
-            "ne2d": 255,
-            "ne3d": 368,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 4, 6, 7, 15, 19, 29, 60, 60, 50, 50, 50, 14, 4]",
-            "total_badness": 521.07419265,
-            "volume": 7.0747869257
+            "ne2d": 249,
+            "ne3d": 353,
+            "quality_histogram": "[0, 0, 0, 0, 1, 0, 1, 3, 9, 13, 22, 25, 33, 42, 52, 46, 47, 44, 13, 2]",
+            "total_badness": 519.47818412,
+            "volume": 7.0725536481
         },
         {
             "angles_tet": [
-                19.344,
-                142.15
+                24.992,
+                136.71
             ],
             "angles_trig": [
-                21.509,
-                116.58
+                23.887,
+                118.48
             ],
-            "hash": "5361c8ccd32949f4ef4370755465d893afd5b71737db0710c868ca84ad3dbdc2",
-            "hash_el1d": "e840f8157bb572a91f23f41e056c01a0a398c4b18aea4a3bc020aac6206a8cdb",
-            "hash_el2d": "375eab1d56868674a54831766f7a8d53a82ba01527d445a48fc17377ab54193a",
-            "hash_el3d": "1824888fde0058d60517b23635f04b0f3394acce69cbcaeecb87ad3de0b02393",
-            "hash_points": "d70cf52202ca61393adc5d49186cdb4991d8fb2edc8b43ade0134dc6719cda89",
-            "ne1d": 47,
-            "ne2d": 469,
-            "ne3d": 893,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 2, 5, 11, 28, 46, 53, 86, 131, 159, 147, 121, 72, 32]",
-            "total_badness": 1197.6702128,
-            "volume": 7.1851808479
+            "hash": "a15e46a90379861d0e37d9935ccdce262110c70b070f8349500625bde3fc4b0b",
+            "hash_el1d": "01cca1f9adbf22e17c1d60d3dcc6eba9e77becb44aae4748e33b5462fb50281e",
+            "hash_el2d": "08a81b84f8cad1027a30ae3368649b7c9f2708f7ca8fcfcb856e387d5c24aaca",
+            "hash_el3d": "a959b70f6b508271dd4b5ba4ca1185dee03d7f3ea057a74511395d3e4f655c45",
+            "hash_points": "87923ee135852390db5a32b19d3ea61bc50f412c54c3200bb5bb9d08e7ed9cf5",
+            "ne1d": 48,
+            "ne2d": 489,
+            "ne3d": 938,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 16, 24, 57, 92, 151, 160, 172, 129, 91, 40]",
+            "total_badness": 1221.7911044,
+            "volume": 7.1841442553
         },
         {
-            "meshing_failed": true
+            "angles_tet": [
+                26.781,
+                134.98
+            ],
+            "angles_trig": [
+                24.429,
+                115.32
+            ],
+            "hash": "0b8b9715bb1f3faa9eae463f62dc9c8ef3a03cf58d41b98c54aa60fc86a26345",
+            "hash_el1d": "c3f9d63991e5177b31e0396a341b1c17b6682fd2875a7aa32ef5d7b72d5c579f",
+            "hash_el2d": "a0eb0fa508dbd4d454f0fbfd66fcac9df042296b9119f439a6a6c949cb2c11f6",
+            "hash_el3d": "ed5938b1d003f30ee83c4375b87985e243b6a2c2318c4bf787a202c8d5f30d0c",
+            "hash_points": "b56ea16d6268bcf0e82689a5307773eac3505603a2ec74080c5c62a11db7f5b4",
+            "ne1d": 84,
+            "ne2d": 1460,
+            "ne3d": 6316,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 20, 61, 131, 289, 574, 930, 1322, 1447, 1125, 409]",
+            "total_badness": 7680.9920358,
+            "volume": 7.2843905763
         }
     ],
     "occ_sphere": [
@@ -4091,17 +4109,17 @@
                 12.546,
                 154.13
             ],
-            "hash": "ef029d48fef7633930cd7b5b3fdf8fe47d9194dd0b2a1305333470a6735a8db6",
+            "hash": "22f280e0e981d9f083322cf5b197addeacf66b72acf26ada71636dfdf5aa0316",
             "hash_el1d": "8e91f411837537810b805cc61ed08b956319bfa003477e80d6ca5fb8483a155c",
             "hash_el2d": "cf42c1fa2560a790c213494f9d01a0f777d6a4c2361a130c7a9b42558b26522c",
-            "hash_el3d": "fc4fdb083ccb8c3282bbfe5ffd70a501278d447f10e75d45d3a223e7c8f9ddf8",
-            "hash_points": "ac01a35514a72eb379f7b0f3df3fe3ca1a0c3fb685c08c88f91ba8a7f66f4f9f",
+            "hash_el3d": "4f8ce316b336accd79eafcfad224e4bd31143d98cf02395da4d65eb4a8c5d6c1",
+            "hash_points": "9b4ff02d9ac1fff6c7ad17dfd4f3518396c53879d05ee081be383f25c307a5c1",
             "ne1d": 6,
             "ne2d": 112,
             "ne3d": 107,
             "quality_histogram": "[0, 0, 1, 21, 57, 26, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
-            "total_badness": 478.79717617,
-            "volume": 3.7960605764
+            "total_badness": 478.7971645,
+            "volume": 3.7960605777
         },
         {
             "angles_tet": [
@@ -4112,17 +4130,17 @@
                 18.073,
                 135.87
             ],
-            "hash": "d658e4e2c33e5d5163d244de90506ef47400eef40061a07a772894193f8b388c",
+            "hash": "83ba79a55956b24989fbc43bd4c8fbcfa53161218b6e32642bf1c22aad489928",
             "hash_el1d": "1d0d324a414d163a10378596a8d0f672a022bd0055cc7893a8760f705ff0ec6f",
             "hash_el2d": "6a9196169c9befef0101795ae01bcf9b124c4a8d06c49919e8773c97517ac47a",
-            "hash_el3d": "28deba19bcf46a608e3c771d9706d07707189c3845bfeeb6cd52486be69ff0ad",
-            "hash_points": "dc7249f65f708eed6c540c786e4285e2bde0bb0b08680e63273d6e89ad2efab6",
+            "hash_el3d": "17f93fb6814a4e14699eb287d64890224eb11fb63528f245042214026784d1a3",
+            "hash_points": "00e65dfa41e985add784832ebbc1290e8273348c0dff2d85562e846e5f5f99b2",
             "ne1d": 3,
             "ne2d": 54,
             "ne3d": 48,
-            "quality_histogram": "[0, 0, 0, 0, 2, 0, 18, 20, 7, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
-            "total_badness": 135.89284618,
-            "volume": 3.3725004061
+            "quality_histogram": "[0, 0, 0, 0, 1, 1, 17, 17, 8, 1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0]",
+            "total_badness": 132.63872703,
+            "volume": 3.372500397
         },
         {
             "angles_tet": [
@@ -4133,17 +4151,17 @@
                 15.465,
                 144.0
             ],
-            "hash": "529e965e7daffb2ad0813b0c10d9c3ec8e0bf4afdd20521dacf0092017934d38",
+            "hash": "00f6472fc28ee8bc04094539bf00c3627f569fa9639c295b347313ce1f8d52ea",
             "hash_el1d": "15dd29e0dc705f88efd76cb3683574ae1e75b4dc4a14f9ec30abcb85f8de6e2b",
             "hash_el2d": "d100bf033afca4bb60d975a2142cf0e22fb623c707047a7d7fa185b636734cfb",
             "hash_el3d": "e5c5b96f32ccbdb96e223d3d1119ef6a89346b26c27030f2b5ec2aa641715166",
-            "hash_points": "7f122822b003a72ecf82f84b6d9da3d4c7c1bb03b9d50adcfe94b0382bb2443d",
+            "hash_points": "69c75c49197466e5c330fb70e796e5c7d1153a544e757f861a6a1e215c0ed2dc",
             "ne1d": 5,
             "ne2d": 66,
             "ne3d": 61,
             "quality_histogram": "[0, 0, 0, 2, 5, 14, 22, 17, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
-            "total_badness": 197.9907084,
-            "volume": 3.5401636525
+            "total_badness": 197.99070757,
+            "volume": 3.5401636502
         },
         {
             "angles_tet": [
@@ -4154,17 +4172,17 @@
                 12.546,
                 154.13
             ],
-            "hash": "ef029d48fef7633930cd7b5b3fdf8fe47d9194dd0b2a1305333470a6735a8db6",
+            "hash": "22f280e0e981d9f083322cf5b197addeacf66b72acf26ada71636dfdf5aa0316",
             "hash_el1d": "8e91f411837537810b805cc61ed08b956319bfa003477e80d6ca5fb8483a155c",
             "hash_el2d": "cf42c1fa2560a790c213494f9d01a0f777d6a4c2361a130c7a9b42558b26522c",
-            "hash_el3d": "fc4fdb083ccb8c3282bbfe5ffd70a501278d447f10e75d45d3a223e7c8f9ddf8",
-            "hash_points": "ac01a35514a72eb379f7b0f3df3fe3ca1a0c3fb685c08c88f91ba8a7f66f4f9f",
+            "hash_el3d": "4f8ce316b336accd79eafcfad224e4bd31143d98cf02395da4d65eb4a8c5d6c1",
+            "hash_points": "9b4ff02d9ac1fff6c7ad17dfd4f3518396c53879d05ee081be383f25c307a5c1",
             "ne1d": 6,
             "ne2d": 112,
             "ne3d": 107,
             "quality_histogram": "[0, 0, 1, 21, 57, 26, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
-            "total_badness": 478.79717617,
-            "volume": 3.7960605764
+            "total_badness": 478.7971645,
+            "volume": 3.7960605777
         },
         {
             "angles_tet": [
@@ -4175,38 +4193,38 @@
                 21.538,
                 111.32
             ],
-            "hash": "a9c6c44359fe28221a18372f5e9151e36def72d10dd36fed9a75666d75c2f9b9",
+            "hash": "98e557ce23e9e274f0e449d44b9495ab0cad84023991e0dbafe7dda0044c18b1",
             "hash_el1d": "2467049926bde53b8b2899fd0313daceaee363acd7f7fb3a94cf0ac7e5190b1f",
             "hash_el2d": "af685c0c953971f47f45e45b018636937a460029d776b395a2c33b866418606b",
             "hash_el3d": "e0087afc2b0ad2f4ab16fda0e7911eb29b15a7dd9ed5aa0bb4aa07f15c7ca62d",
-            "hash_points": "1cb1cd7ce588c179ea3ab700ca6c72bf8cb00feab1ff49b76b294943b4d7ef10",
+            "hash_points": "756767a3fd6e96ab7cc284b690b42b731a05c6871b00bbc2623ff87fa835192e",
             "ne1d": 9,
             "ne2d": 232,
             "ne3d": 338,
             "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 1, 3, 15, 26, 41, 41, 46, 51, 37, 34, 21, 17, 5]",
-            "total_badness": 502.77142868,
-            "volume": 3.9923127544
+            "total_badness": 502.77142851,
+            "volume": 3.9923127547
         },
         {
             "angles_tet": [
-                26.515,
-                136.47
+                23.532,
+                138.14
             ],
             "angles_trig": [
-                23.879,
-                116.95
+                26.077,
+                115.8
             ],
-            "hash": "697d45e196afd4e032acda3cb4f678202ad131b0ccca48da17114308fb72d53b",
+            "hash": "c6c598d9818714735bd4484ce1d2a57f4ff4c83630c4a794ed00625b7b2ccf87",
             "hash_el1d": "9e44457f0df656a4ef20f0d253f9d2a6b1c6bff3813a5ef47dd453dc2bb36ce0",
-            "hash_el2d": "21a53243ed58019f8dbec4c490dce9e40a926c302d0ae2d728cb3d1bed5f519d",
-            "hash_el3d": "6794d16d54444924ad87b0155d865361ad8ca237066e3c6ed91e44d4925455d5",
-            "hash_points": "8bddcb0693058bbd3816728382f957d36147dae247b205b0859eaa4e08f3709c",
+            "hash_el2d": "ed6e94003dfb87636a014eeb7abc21815242be0f18fafdbe710ef214119bec17",
+            "hash_el3d": "97fefeabc0a7fac5bead94f1e8bcf14b30377622adca86d7a5e419e0a4cec0c6",
+            "hash_points": "ff44d453cc70d176a66ff7095243a97dd5c4ae9c6396ed5f410d5e5df006d2fd",
             "ne1d": 15,
-            "ne2d": 610,
-            "ne3d": 1289,
-            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 19, 60, 111, 175, 174, 198, 187, 187, 130, 41]",
-            "total_badness": 1712.0907817,
-            "volume": 4.1124108165
+            "ne2d": 590,
+            "ne3d": 1276,
+            "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 14, 43, 120, 132, 166, 184, 216, 195, 150, 54]",
+            "total_badness": 1660.718785,
+            "volume": 4.1099087925
         }
     ],
     "occ_sphereincube": [
@@ -4219,16 +4237,16 @@
                 12.67,
                 137.51
             ],
-            "hash": "306d1a5d1937b3f185f02c87b3d1371aa28cb13298668c7c7d354f5b2e8ec7e6",
+            "hash": "adeee53da0eb97652dcf92a6631036cf2e666d00eafabdb366b57306273c2c79",
             "hash_el1d": "4d164245c9d7d14705991655317555de8d9ea958f9fa37b16280a2fb684b7495",
             "hash_el2d": "434e62894d3a454d01840e267d55f51631d3844c1426d5e21839ea455272d3a2",
             "hash_el3d": "4e9a8853ed831b28e139307a1fbd0d1f1f3b5b9256c87c4e77aee6debadee76b",
-            "hash_points": "17c7b6a499326b4e07518606921af2054254d8351350e5f5b6222992a952f5bb",
+            "hash_points": "2f7a6a10e58f5b984f439f5aeecbd51067247075803e8a423c6c2b29774eb07d",
             "ne1d": 42,
             "ne2d": 250,
             "ne3d": 559,
             "quality_histogram": "[0, 0, 0, 0, 3, 1, 7, 15, 20, 32, 68, 81, 89, 49, 55, 43, 35, 27, 21, 13]",
-            "total_badness": 917.44041566,
+            "total_badness": 917.44038191,
             "volume": 1.0
         },
         {
@@ -4240,16 +4258,16 @@
                 12.314,
                 139.19
             ],
-            "hash": "f32a9ed2c9f13de372d3d9cb9c6ab60921d02d71451a5b4fbb8e1085edebd448",
+            "hash": "0d9fe2b853071eb51e58e93c70a61a8b87f465b46fbe18aac4c1d1c1527f4b02",
             "hash_el1d": "db4540618e8eaca2c999cb933ba44468caf233c6aa466855fd2a717c7e196e3b",
             "hash_el2d": "a486bd7402d5b6a0f00aec4306d57db44d79185fdf2df927a7b785371bcd40e6",
             "hash_el3d": "11e60b79590d9a26666ae587f50230d9e07551c53c26b26c0415c94efa15a688",
-            "hash_points": "b3b4fbcaeec7a141c41c7607794c365025216d34583126c3f8652b790dd8afa4",
+            "hash_points": "61e9d1a6574c51a4938884c32d392316134a8e936ba4ba7d5d418a588f761df8",
             "ne1d": 22,
             "ne2d": 86,
             "ne3d": 180,
             "quality_histogram": "[0, 0, 0, 4, 7, 12, 35, 38, 26, 12, 17, 7, 6, 7, 2, 3, 3, 1, 0, 0]",
-            "total_badness": 469.70465644,
+            "total_badness": 469.70465791,
             "volume": 1.0
         },
         {
@@ -4261,16 +4279,16 @@
                 16.209,
                 144.28
             ],
-            "hash": "7f9861d9003529e727db667e4933ddc068d6d623c90c1795dddbb1a5da093675",
+            "hash": "6c10eeb93ab8e26c8c4a7f3d3fb6288602461840f8c58a4dd950ab93bea81027",
             "hash_el1d": "403960d105301db24096b2d88fb84bbcabb8215835f5ae4990189b27c170e7c7",
             "hash_el2d": "7c9ba6514f9730bce9672dd3c3c339eb575226e5dcd875023f8ed80beedcb38c",
-            "hash_el3d": "f68b7826a9b8a4eff76b2e23e4d3401b185414a5d507e135479eb9e89cff6f57",
-            "hash_points": "0b8a8b0404838448c1fe49781aaa877fbd98fa1d114f91474bc81620e718601d",
+            "hash_el3d": "a2137a77ceab99054f659db6346290a84792fa4e08759ccd8fefd65d36249eb1",
+            "hash_points": "f331e57eed2910d4b39abbb005a2baa5c82760ef1759538996d9ca1ce1a2ed78",
             "ne1d": 29,
             "ne2d": 126,
             "ne3d": 251,
             "quality_histogram": "[0, 0, 0, 2, 6, 14, 31, 40, 19, 22, 17, 19, 14, 21, 20, 5, 12, 7, 2, 0]",
-            "total_badness": 559.41454952,
+            "total_badness": 559.41455001,
             "volume": 1.0
         },
         {
@@ -4282,37 +4300,37 @@
                 19.135,
                 116.72
             ],
-            "hash": "5bfa862129add6b089327812f30b91bfe6352fafe0e7a85588eb4aacf0970566",
+            "hash": "53d5ea9c74dfef50f99f6a0d71e1992f228166d54b5d317b4da9439ebb7e2d14",
             "hash_el1d": "cb2bc9f8a519b4372c23ece94a35cb14cbeed4529c7a4bf415c24ce6b494eb13",
             "hash_el2d": "934c018cdbea6eeb8ef5b32682a8e29236ade27168da6c096cfd80b51dffc9d4",
             "hash_el3d": "e7c0223fa15f5095dab20f72cdc894b44474ba3d879110c39eabb9ed5c7d98f6",
-            "hash_points": "8a7031ccb9d15bfd7563aa3feca696fe29cba06ceb23053f4a9cd03497cca1b0",
+            "hash_points": "e3ee5c8febf027ac293b661d8a9c6379c17ab4a4e870a3b5bc68df557f996256",
             "ne1d": 46,
             "ne2d": 282,
             "ne3d": 615,
             "quality_histogram": "[0, 0, 0, 0, 0, 0, 1, 5, 10, 29, 59, 87, 101, 55, 68, 57, 58, 38, 33, 14]",
-            "total_badness": 938.42486431,
+            "total_badness": 938.42485525,
             "volume": 1.0
         },
         {
             "angles_tet": [
-                15.941,
-                152.95
+                14.492,
+                153.92
             ],
             "angles_trig": [
-                15.692,
-                141.07
+                14.942,
+                140.45
             ],
-            "hash": "6196c0c06089038b0beb853ce49ebe5c14f0de47d8102bcbf5b419561058eb0d",
+            "hash": "d0c75e1402f28496a2930c9b65658d3b408708870c9ecb8a0fab27da6b7fd47b",
             "hash_el1d": "61489effad873da570d0e914810f3e61a7e197c2052e7d5b859a95e9aee8b101",
             "hash_el2d": "1d6baf0457bbb1f103d9e36cd7d37defe259be5ee0e921f12f399e99ca09648a",
-            "hash_el3d": "40ead3e5a095575c420b6a662a55e897614b5a856e76828bb63e2ae2d55d337b",
-            "hash_points": "ef9d809adb085cca4a1cf634f9e2deeb4d01396041273ef7c5b34ec3832e6d59",
+            "hash_el3d": "2d59f1881f9ca24b1d6f920a5eac00712851db0cc165fb07a2ad4206d666820d",
+            "hash_points": "f4775cd5cda8b3d13eee10e40fb9bb1d9417a22f5ec2f3f093ef39ff0810c868",
             "ne1d": 69,
             "ne2d": 604,
-            "ne3d": 2474,
-            "quality_histogram": "[0, 0, 0, 0, 1, 5, 25, 44, 70, 88, 123, 129, 180, 257, 258, 311, 351, 342, 230, 60]",
-            "total_badness": 3575.8302239,
+            "ne3d": 2424,
+            "quality_histogram": "[0, 0, 0, 0, 0, 4, 14, 35, 79, 90, 133, 142, 178, 220, 249, 317, 326, 315, 250, 72]",
+            "total_badness": 3486.1137418,
             "volume": 1.0
         },
         {
@@ -4324,37 +4342,145 @@
                 24.439,
                 119.64
             ],
-            "hash": "e861971d77e01cd70c62ea667cd653c096e277415333eacb6c6fd05cc32236b5",
+            "hash": "c754b1a9114ab3d2974737d73b31797e744b18a06924557d2819615d9db3e923",
             "hash_el1d": "18c80fcdd3b90c06a3af99988417c7467f3ad12fe85954b93431a1760144fccf",
             "hash_el2d": "5f63a48c90dea28db849d52dc87ef337af7955e45d78932697e8050074efae76",
-            "hash_el3d": "bfd8329eeb4f470ff80c1ead7891e62bbde1749d58e30ff459c0d7f45246f8c1",
-            "hash_points": "14959606c6a85ebc0990c0e1b7c39aecbc157aaeb28a5712601435aa07c14a33",
+            "hash_el3d": "c4a46a40942d4a6aeeab4b37897c0064e3d720909d3138ca279c3fefbbe59813",
+            "hash_points": "c90c786a51361a2c019d889e24ab8b9443987518c7498addb88e508b40875dc0",
             "ne1d": 98,
             "ne2d": 1460,
             "ne3d": 12106,
             "quality_histogram": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 23, 59, 197, 506, 1143, 1807, 2577, 2824, 2260, 699]",
-            "total_badness": 14647.847113,
+            "total_badness": 14647.847111,
             "volume": 1.0
         }
     ],
     "occ_steep_cone": [
         {
-            "meshing_failed": true
+            "angles_tet": [
+                2.5847,
+                173.37
+            ],
+            "angles_trig": [
+                7.5526,
+                157.74
+            ],
+            "hash": "fc454dab3b8404677b1ad8731cbaa9426b6e2355101a2a93ab19cc0e9b711fb1",
+            "hash_el1d": "03fac107aca67d96d7678f1dd8f79592d8a3a14a4cc88119394d661e49428478",
+            "hash_el2d": "af47669a83c080af4e7b29200e823512a0072ae224c218b82e936f99e0894527",
+            "hash_el3d": "3aa2be48935bb68a6101cf59a80300a03609460b74d32ad9fc4fe4cbdd8607cf",
+            "hash_points": "aba4674e9a4b016c0ab37ea1f57a59115bd9dc2b5be678c8a1f81d14b0d13d66",
+            "ne1d": 24,
+            "ne2d": 268,
+            "ne3d": 441,
+            "quality_histogram": "[1, 24, 25, 29, 41, 31, 19, 25, 24, 28, 19, 14, 22, 40, 16, 22, 20, 21, 15, 5]",
+            "total_badness": 1507.3212111,
+            "volume": 2.0066742663
         },
         {
-            "meshing_failed": true
+            "angles_tet": [
+                11.786,
+                162.61
+            ],
+            "angles_trig": [
+                17.02,
+                143.93
+            ],
+            "hash": "07e3c6697bacb3b606743767d21b6d983836a58cc62c045fcf3fa998969e5016",
+            "hash_el1d": "64dd8a5187cc772ee46fa22f344c6c669a2e6281e3161cc580cd20e95a99d2c9",
+            "hash_el2d": "474626460b9ea7e840df18678a087bb4a74fe2c34aeae9281ad445ef36dcf974",
+            "hash_el3d": "296ee9604761f07bb996bf32c80f458b398e2c0d7f0928855a374564aba4e990",
+            "hash_points": "5ed296f34b725221511d14f8b33a3c7f3d49fcefb6d9d18811fd8a46d479ceae",
+            "ne1d": 12,
+            "ne2d": 90,
+            "ne3d": 122,
+            "quality_histogram": "[0, 0, 0, 3, 4, 10, 11, 14, 17, 9, 9, 11, 4, 8, 11, 3, 2, 2, 3, 1]",
+            "total_badness": 282.27853719,
+            "volume": 1.8533029139
         },
         {
-            "meshing_failed": true
+            "angles_tet": [
+                12.648,
+                165.48
+            ],
+            "angles_trig": [
+                15.414,
+                141.36
+            ],
+            "hash": "d8a11af1b429c4f58d45047314c582095a5cb92cada500231781d47bd981d6ae",
+            "hash_el1d": "6eec4270f0bac74658034dccd83e7cc0a96c74f8451a254e3b3c470fa2ceaa9e",
+            "hash_el2d": "3644dc83b121f64dd981c67ee25d1537bde64d53821a6c5f422f1bdb8792eda5",
+            "hash_el3d": "fc2bb19223446784021344d55680f55d83feef35a0711f04866365466abead92",
+            "hash_points": "86d63600943dd2dede2e9b68c07db5c8045649b2e9c6c01808ae73212a08d953",
+            "ne1d": 17,
+            "ne2d": 168,
+            "ne3d": 210,
+            "quality_histogram": "[0, 0, 1, 1, 3, 3, 8, 10, 11, 15, 26, 26, 33, 17, 13, 13, 12, 12, 3, 3]",
+            "total_badness": 390.03708924,
+            "volume": 1.9661537685
         },
         {
-            "meshing_failed": true
+            "angles_tet": [
+                2.9493,
+                173.43
+            ],
+            "angles_trig": [
+                10.545,
+                152.84
+            ],
+            "hash": "50f03a3dc746c8223e053aa537f71b9cbb0acb2b040e5463ef7ead17b7fa67da",
+            "hash_el1d": "03fac107aca67d96d7678f1dd8f79592d8a3a14a4cc88119394d661e49428478",
+            "hash_el2d": "af47669a83c080af4e7b29200e823512a0072ae224c218b82e936f99e0894527",
+            "hash_el3d": "a0e03b7e79599b4083d01b855190e5720014417037c1e903010f3a12cf55a47b",
+            "hash_points": "59b3cdcab0d967db5ece59eee3ec45a1cef3a496c5998f3b6252cbbcb2b5d417",
+            "ne1d": 24,
+            "ne2d": 268,
+            "ne3d": 446,
+            "quality_histogram": "[0, 9, 17, 23, 42, 33, 28, 28, 30, 22, 24, 22, 26, 28, 30, 23, 19, 22, 17, 3]",
+            "total_badness": 1273.8367688,
+            "volume": 2.0066742663
         },
         {
-            "meshing_failed": true
+            "angles_tet": [
+                8.6042,
+                172.15
+            ],
+            "angles_trig": [
+                14.638,
+                140.88
+            ],
+            "hash": "c52546016555cd8bb02cef52a8d074bfbbc91227ad7962edc009c91fa997913c",
+            "hash_el1d": "f1e1962f0e236d790170de6f476300ab85befbd3b030aa4d263656f665890345",
+            "hash_el2d": "aee46bc6b8594d4e9d8955c7a4ba2344a4a59f35be76da8f46aaa520e9350303",
+            "hash_el3d": "f2c04137022a2ccf6a20101e38ed6e05d88fb5c956c08f1407cbc6895c3cc9b9",
+            "hash_points": "1fc06dcc389766c197444f76214e3d9fe0883bca476c208204578bdd1b64a548",
+            "ne1d": 36,
+            "ne2d": 540,
+            "ne3d": 1107,
+            "quality_histogram": "[0, 1, 2, 1, 0, 6, 3, 6, 9, 15, 19, 36, 67, 98, 161, 162, 195, 172, 127, 27]",
+            "total_badness": 1515.4227497,
+            "volume": 2.0532361969
         },
         {
-            "meshing_failed": true
+            "angles_tet": [
+                4.8255,
+                166.48
+            ],
+            "angles_trig": [
+                13.474,
+                145.81
+            ],
+            "hash": "71ccefb87abcc8c3cf99f573649e5adfbb50a5a0a09b5479a99ceb7b2fe391b9",
+            "hash_el1d": "8d46e24143362bb61be5290f51e3aadcbae636854ed9f5cef7ff55b430ba6d4e",
+            "hash_el2d": "62519e541ed81cef9d3117a189987b5035bc4f7b2e5b91d12301c45e8d0b34c1",
+            "hash_el3d": "2f764c6c26b8416f142ebbff1a6a92af07ff25710ad3898a19eb823a95f31347",
+            "hash_points": "0c5e41cd954375a1e57613608d3e4b53a8c097d5c2057c77c47f6781161060a7",
+            "ne1d": 57,
+            "ne2d": 1306,
+            "ne3d": 5864,
+            "quality_histogram": "[0, 3, 2, 6, 4, 5, 14, 18, 12, 11, 14, 48, 119, 283, 628, 893, 1218, 1305, 990, 291]",
+            "total_badness": 7333.4154753,
+            "volume": 2.0774429578
         }
     ],
     "occ_torus": [

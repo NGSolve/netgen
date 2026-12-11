@@ -2243,7 +2243,7 @@ DLL_HEADER void ExportNgOCCShapes(py::module &m)
   m.def("Cone", [] (gp_Ax2 ax, double r1, double r2, double h, double angle) {
      return BRepPrimAPI_MakeCone (ax, r1, r2, h, angle).Solid();
     }, py::arg("axis"), py::arg("r1"), py::arg("r2"), py::arg("h"), py::arg("angle"),
-    "Create a cone defined by axis, bottom radius r1, top radius r2, height h, and semi-angle.");
+    "Create a cone defined by axis, bottom radius r1, top radius r2, height h, and sector angle (2*pi for a full cone).");
 
   m.def("Box", [] (gp_Pnt cp1, gp_Pnt cp2) {
       return BRepPrimAPI_MakeBox (cp1, cp2).Solid();
