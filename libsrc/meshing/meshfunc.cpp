@@ -141,7 +141,7 @@ namespace netgen
               const auto& mp = mesh[pi];
               auto pi_new = m.AddPoint( mp, mp.GetLayer(), mp.Type() );
               if(ipmap[i][pi] == state2) // 2)
-                mesh.AddLockedPoint(pi_new);
+                m.AddLockedPoint(pi_new);
               ipmap[i][pi] = pi_new;
               pmap.Append( pi );
             }
