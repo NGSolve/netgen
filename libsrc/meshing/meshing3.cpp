@@ -147,7 +147,7 @@ void Meshing3 :: AddBoundaryElement (const Element2dRef & elem)
   for (int j = 0; j < elem.GetNP(); j++)
     {
       // points outside the domain bounding box are not added, happens if the front leaked
-      if (elem[j] >= glob2front.Range().Next())
+      if (elem[j] >= glob2front.Range().Next() || !glob2front[elem[j]].IsValid())
         throw NgException ("Meshing3: boundary element point is not in the front");
       mini[j] = glob2front[elem[j]];
     }
