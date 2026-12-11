@@ -798,12 +798,16 @@ namespace netgen
       return;
 
     Array<SegmentIndex> free_segs;
-    for (auto segi : Range(mesh.LineSegments()))
-    {
-      const auto & ed = mesh.GetEdgeDescriptor(mesh[segi].GetIndex());
-      if(ed.DomainIn() == domain && ed.DomainOut() == domain)
-        free_segs.Append(segi);
-    }
+    auto find_free_segs = [&] () {
+      free_segs.SetSize0();
+      for (auto segi : Range(mesh.LineSegments()))
+      {
+        const auto & ed = mesh.GetEdgeDescriptor(mesh[segi].GetIndex());
+        if(ed.DomainIn() == domain && ed.DomainOut() == domain)
+          free_segs.Append(segi);
+      }
+    };
+    find_free_segs();
 
     auto get_nonconforming = [&] (const auto & p2el) {
       Array<SegmentIndex> nonconforming;
@@ -924,6 +928,8 @@ namespace netgen
         for(auto i : bad_segs)
           split_segment(i, p2el);
         mesh.Compress();
+        // splitting and Compress change the segment numbers
+        find_free_segs();
       }
 
       MeshingParameters dummymp;
