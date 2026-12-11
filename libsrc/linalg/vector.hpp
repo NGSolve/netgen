@@ -136,6 +136,9 @@ public:
   { s = as; data = new double[s]; ownmem = true; }
   Vector (int as, double * mem)
   { s = as; data = mem; ownmem = false; }
+  Vector (const Vector & v)
+    : Vector (v.s)
+  { memcpy (data, v.data, s*sizeof(double)); }
   ~Vector ()
   { if (ownmem) delete [] data; }
 
@@ -150,6 +153,10 @@ public:
   }
   Vector & operator= (const FlatVector & v) 
   { memcpy (data, &v(0), s*sizeof(double)); return *this; }
+
+  // the implicit one would also copy ownmem
+  Vector & operator= (const Vector & v)
+  { memcpy (data, v.data, s*sizeof(double)); return *this; }
 
   Vector & operator= (double scal) 
   {
@@ -177,6 +184,7 @@ class VectorMem : public Vector
   double mem[S];
 public:
   VectorMem () : Vector(S, &mem[0]) { ; }
+  VectorMem (const VectorMem & v) : Vector(S, &mem[0]) { *this = v; }
 
   VectorMem & operator= (const FlatVector & v) 
   { memcpy (data, &v(0), S*sizeof(double)); return *this; }
