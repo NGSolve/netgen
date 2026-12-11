@@ -737,6 +737,64 @@ namespace netgen
               }
           }
 
+        // singular points (apex, pole, cusp) are skipped above: restrict h there
+        // by the curvature on the curve one local h away from the point
+        for (int i = 1; i <= nfaces && !multithread.terminate; i++)
+          {
+            TopoDS_Face face = TopoDS::Face(geom.fmap(i));
+            BRepAdaptor_Surface sf(face, true);
+            BRepLProp_SLProps prop(sf, 2, 1e-5);
+            auto layer = geom.GetFace(face).properties.layer;
+            double umin, umax, vmin, vmax;
+            BRepTools::UVBounds (face, umin, umax, vmin, vmax);
+
+            for (TopExp_Explorer exp(face, TopAbs_EDGE); exp.More(); exp.Next())
+              {
+                auto edge = TopoDS::Edge(exp.Current());
+                if (!BRep_Tool::Degenerated(edge))
+                  continue;
+                double s0, s1;
+                auto cof = BRep_Tool::CurveOnSurface (edge, face, s0, s1);
+                if (cof.IsNull())
+                  continue;
+                gp_Pnt p0 = BRep_Tool::Pnt(TopExp::FirstVertex(edge));
+                double h0 = mesh.GetH (occ2ng(p0), layer);
+                double h = h0;
+                constexpr int nsamples = 8;
+                for (int j = 0; j < nsamples; j++)
+                  {
+                    auto uv = cof->Value(s0 + (j+0.5)/nsamples*(s1-s0));
+                    prop.SetParameters (uv.X(), uv.Y());
+                    double dum = prop.D1U().Magnitude(), dvm = prop.D1V().Magnitude();
+                    if (min(dum, dvm) >= 1e-6 * max(dum, dvm))
+                      continue;
+                    // walk along the regular parameter into the face until |p-p0| = h0
+                    bool sing_u = dum < dvm;
+                    double t0 = sing_u ? uv.Y() : uv.X();
+                    double t1 = sing_u ? (fabs(vmin-t0) > fabs(vmax-t0) ? vmin : vmax)
+                                       : (fabs(umin-t0) > fabs(umax-t0) ? umin : umax);
+                    auto dist = [&] (double t)
+                      {
+                        if (sing_u) prop.SetParameters (uv.X(), t);
+                        else prop.SetParameters (t, uv.Y());
+                        return prop.Value().Distance(p0);
+                      };
+                    if (dist(t1) > h0)
+                      for (int k = 0; k < 40; k++)
+                        {
+                          double tm = 0.5*(t0+t1);
+                          if (dist(tm) > h0) t1 = tm;
+                          else t0 = tm;
+                        }
+                    dist(t1);
+                    if (prop.IsCurvatureDefined())
+                      h = min(h, ComputeH (max(fabs(prop.MinCurvature()),
+                                               fabs(prop.MaxCurvature())), mparam));
+                  }
+                mesh.RestrictLocalH (occ2ng(p0), h, layer);
+              }
+          }
+
         // setting close edges
 
         if (mparam.closeedgefac.has_value())
