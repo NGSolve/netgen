@@ -1149,6 +1149,15 @@ namespace ngcore
         return { 0, nullptr };
     }
     auto & GetTable() { return table; }
+
+    // Return the keys in compressed row order, independent of hash slot order.
+    Array<IndexType> GetKeys() const
+    {
+      Array<IndexType> keys(table.Size());
+      for (auto [key, nr] : idmap)
+        keys[nr] = key;
+      return keys;
+    }
   };
 
 
