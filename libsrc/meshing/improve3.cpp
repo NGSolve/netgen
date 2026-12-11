@@ -1120,7 +1120,18 @@ double MeshOptimize3d :: SwapImproveEdge (
                           suroundpts[l] = newpi;
                         }
                 }
+          // the elements around the edge do not form a ring (tangled mesh)
+          if (!newpi.IsValid())
+            return 0.0;
         }
+
+      for (int k = 0; k < nsuround; k++)
+        if (!tetused[k])
+          {
+            auto nel = mesh[hasbothpoints[k]];
+            if (!nel.PNums().Contains(pi3) || !nel.PNums().Contains(suroundpts[nsuround-1]))
+              return 0.0;
+          }
 
 
       double bad1 = 0;
