@@ -3,46 +3,24 @@ import sys
 import subprocess
 import statistics
 
-def readData(a, files):
-    amin=[]
-    amax=[]
-    amin1=[]
-    amax1=[]
-    bad=[]
-    ne1d=[]
-    ne2d=[]
-    ne3d=[]
-    file=[]
-    for f in files:
-        if f == 'cylinder.geo':
-            continue
-        for t in a[f]:
-            if t['ne1d']>0:
-                ne1d.append(t['ne1d'])
-            if t['ne2d']>0:
-                ne2d.append(t['ne2d'])
-            if t['ne3d']>0:
-                ne3d.append(t['ne3d'])
-            if t['total_badness']>0.0:
-                bad.append(t['total_badness'])
-                file.append(f)
-                if 'angles_tet' in t:
-                    amin.append(t['angles_tet'][0])
-                    amax.append(t['angles_tet'][1])
-                if 'angles_trig' in t:
-                    amin1.append(t['angles_trig'][0])
-                    amax1.append(t['angles_trig'][1])
-    return {
-            "min tet angle":amin,
-            "max tet angle" : amax,
-            "min trig angle":amin1,
-            "max trig angle" : amax1,
-            "badness" : bad,
-            "#edges" : ne1d,
-            "#trigs" : ne2d,
-            "#tets" : ne3d,
-            "file" : file,
-            }
+def failed(t):
+    return t.get('meshing_failed', False)
+
+def readData(pairs, side):
+    keys = {"min tet angle": ('angles_tet', 0), "max tet angle": ('angles_tet', 1),
+            "min trig angle": ('angles_trig', 0), "max trig angle": ('angles_trig', 1)}
+    data = {k: [] for k in keys}
+    for f, i, t1, t2 in pairs:
+        t = (t1, t2)[side]
+        if t['total_badness'] > 0.0:
+            for k, (key, j) in keys.items():
+                if key in t:
+                    data[k].append(t[key][j])
+    return data
+
+def relDiffs(pairs, key):
+    return [(f, i, t1[key], t2[key], 100.0 * (t2[key] - t1[key]) / t1[key])
+            for f, i, t1, t2 in pairs if t1[key] > 0 and t2[key] > 0]
 
 import matplotlib.pyplot as plt
 
@@ -62,64 +40,69 @@ else:
     s2 = open('results.json','r').read()
 s2 = json.loads(s2)
 
-filenames = [f for f in s if f in s2]
-data = readData(s, filenames)
-data2 = readData(s2, filenames)
+pairs = []
+new_failures = []
+fixed_failures = []
+for f in s:
+    if f not in s2 or f == 'cylinder.geo':
+        continue
+    for i, (t1, t2) in enumerate(zip(s[f], s2[f])):
+        if failed(t1) and failed(t2):
+            continue
+        if failed(t2):
+            new_failures.append(f"{f} [{i}]")
+        elif failed(t1):
+            fixed_failures.append(f"{f} [{i}]")
+        else:
+            pairs.append((f, i, t1, t2))
 
-assert(len(data) == len(data2))
+data = readData(pairs, 0)
+data2 = readData(pairs, 1)
 
 w = 90
 GREEN = '\033[92m'
 RED = '\033[91m'
 RESET = '\033[0m'
 
-for bad1,bad2, f1, f2 in zip(data['badness'], data2['badness'], data['file'], data2['file']):
-    assert f1==f2
+for name in new_failures:
+    print(f"{RED}new failure: {name}{RESET}")
+for name in fixed_failures:
+    print(f"{GREEN}fixed failure: {name}{RESET}")
 
-    diff = f"{100*(bad2-bad1)/bad1:+.2f}%"
-    if bad2>0 and bad2>1.2*bad1:
-        print(f"{RED}badness {f1} got worse:  {bad1} -> {bad2}".ljust(w) + diff + RESET)
-    if bad2>0 and bad2<0.8*bad1:
-        print(f"{GREEN}badness {f1} got better: {bad1} -> {bad2}".ljust(w) + diff + RESET)
+for label, key in [('badness', 'total_badness'), ('ntrigs', 'ne2d')]:
+    for f, i, v1, v2, diff in relDiffs(pairs, key):
+        if v2 > 1.2 * v1:
+            print(f"{RED}{label} {f} [{i}] got worse:  {v1} -> {v2}".ljust(w) + f"{diff:+.2f}%" + RESET)
+        if v2 < 0.8 * v1:
+            print(f"{GREEN}{label} {f} [{i}] got better: {v1} -> {v2}".ljust(w) + f"{diff:+.2f}%" + RESET)
 
-for bad1,bad2, f1, f2 in zip(data['#trigs'], data2['#trigs'], data['file'], data2['file']):
-    assert f1==f2
-    diff = f"{100*(bad2-bad1)/bad1:+.2f}%"
-    if bad2>0 and bad2>1.2*bad1:
-        print(f"{RED}ntrigs {f1} got worse:  {bad1} -> {bad2}".ljust(w) + diff + RESET)
-    if bad2>0 and bad2<0.8*bad1:
-        print(f"{GREEN}ntrigs {f1} got better: {bad1} -> {bad2}".ljust(w) + diff + RESET)
-
-n = len(data) + 1
-fig, ax = plt.subplots(figsize=(15, 7))  # Adjust figsize as needed
-plt.xticks([])
-plt.yticks([])
-ax.yaxis.grid(False)
-ax.xaxis.grid(False)
+fig = plt.figure(figsize=(18, 7))
 for i, d in enumerate(['min trig angle', 'min tet angle', 'max trig angle', 'max tet angle']):
-    plt.subplot(2, 4, i + 1)  # Remove ax = 
+    plt.subplot(2, 5, i + 1)
     plt.title(d)
-    # plt.xticks([1, 2])
     if len(data[d]) == 0 or len(data2[d]) == 0:
         continue
 
     plt.violinplot([data[d], data2[d]], showmedians=True)
     med = statistics.median(data[d])
     plt.hlines(med, 1, 2, linestyle='dotted')
-    if d == 'badness':
-        plt.yscale('log')
     plt.xticks([1, 2], [ref, ref2])
 
-for i, d in enumerate(['badness', '#edges', '#trigs', '#tets']):
-    plt.xticks([])
-    plt.subplot(2, 4, 5 + i)
+for i, (d, key) in enumerate([('badness', 'total_badness'), ('#edges', 'ne1d'), ('#trigs', 'ne2d'), ('#tets', 'ne3d')]):
+    plt.subplot(2, 5, 6 + i)
     plt.title('difference ' + d + ' (in %)')
-    plt.boxplot([100.0 * (y - x) / x for x, y in zip(data[d], data2[d])])
+    plt.boxplot([diff for *_, diff in relDiffs(pairs, key)])
     plt.hlines(0.0, 0.5, 1.5, linestyle='dotted')
+    plt.xticks([])
 
-plt.tight_layout()  # Adjust layout
+for row, (title, names, color) in enumerate([('new failures', new_failures, 'red'),
+                                             ('fixed failures', fixed_failures, 'green')]):
+    ax = plt.subplot(2, 5, 5 + 5 * row)
+    ax.axis('off')
+    ax.set_title(f"{title}: {len(names)}", color=color)
+    ax.text(0, 1, '\n'.join(names), va='top', family='monospace', fontsize=8, transform=ax.transAxes)
 
+plt.tight_layout()
 
 # plt.savefig('comparison.png', dpi=100)
 plt.show()
- 
