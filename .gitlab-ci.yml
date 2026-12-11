@@ -40,6 +40,7 @@ push_github:
     - pip
   variables:
     BUILD_TYPE: Release
+    UV_CACHE_DIR: 'C:\tools\uv-cache\$CI_PROJECT_PATH_SLUG-$CI_CONCURRENT_PROJECT_ID'
   before_script:
     - |
         $ErrorActionPreference = "Stop"
