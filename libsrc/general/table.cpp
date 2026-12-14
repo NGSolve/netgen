@@ -107,14 +107,15 @@ namespace netgen
     linestruct & line = data[i];
     if (line.size == line.maxsize)
       {
-        void * p = new char [(line.maxsize+5) * elsize];
+        int newmaxsize = 2*line.maxsize+5;
+        void * p = new char [newmaxsize * elsize];
 
         if (line.maxsize && elsize)
           memcpy (p, line.col, line.maxsize * elsize);
         delete [] (char*)line.col;
 
         line.col = p;
-        line.maxsize += 5;
+        line.maxsize = newmaxsize;
       }
   
     line.size++;
