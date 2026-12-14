@@ -75,3 +75,24 @@ def test_split_bent_edges():
             turn = abs(math.atan2(p[1], p[0]) - math.atan2(q[1], q[0]))
             maxturn = max(maxturn, min(turn, 2*math.pi - turn))
     assert maxturn <= 1/cs
+
+def test_separate_layers_independent_meshsize():
+    occ = pytest.importorskip("netgen.occ")
+    def count(shape):
+        mesh = occ.OCCGeometry(shape).GenerateMesh(maxh=0.3, grading=0.4)
+        return [sum(1 for el in mesh.Elements3D() if mesh.GetMaterial(el.index) == name)
+                for name in ("big", "thin")]
+    def boxes(dist):
+        big = occ.Box((0,0,0), (1,1,1))
+        big.solids.name = "big"
+        big.faces.Max(occ.X).maxh = 0.06
+        thin = occ.Box((1+dist,0,0), (1.06+dist,1,1))
+        thin.solids.name = "thin"
+        return big, thin
+    nbig = count(boxes(0)[0])[0]
+    nthin = count(boxes(0.02)[1])[1]
+    for dist in (0.02, 1):
+        big, thin = boxes(dist)
+        assert count(occ.Compound([big, thin], separate_layers=True)) == [nbig, nthin]
+        big, thin = boxes(dist)
+        assert count(occ.Compound([thin, big], separate_layers=True)) == [nbig, nthin]

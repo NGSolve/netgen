@@ -974,7 +974,7 @@ namespace netgen
                     SetToMin (pmin, hp);
                     SetToMax (pmax, hp);
                   }
-                double eh = mesh.GetMinH (pmin, pmax);
+                double eh = mesh.GetMinH (pmin, pmax, layer);
                 if (eh < minh)
                   minh = eh;
               }

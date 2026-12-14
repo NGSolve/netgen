@@ -537,13 +537,43 @@ namespace netgen
     Box<3> bb = geom.GetBoundingBox();
     bb.Increase (bb.Diam()/10);
 
+    // with separate layers, each layer gets a mesh size tree on its own bounding box
+    Array<Box<3>> layer_bb(maxlayer);
+    layer_bb = bb;
+    if(maxlayer > 1)
+      {
+        layer_bb = Box<3>(Box<3>::EMPTY_BOX);
+        for(auto & f : geom.Faces())
+          {
+            auto fbb = f->GetBoundingBox();
+            layer_bb[f->properties.layer-1].Add(fbb.PMin());
+            layer_bb[f->properties.layer-1].Add(fbb.PMax());
+          }
+        for(auto i : Range(1, geom.emap.Extent()+1))
+          {
+            auto & edge = geom.emap(i);
+            if (BRep_Tool::Degenerated(TopoDS::Edge(edge))) continue;
+            auto ebb = GetBoundingBox(edge);
+            auto layer = geom.GetEdge(edge).properties.layer;
+            layer_bb[layer-1].Add(ebb.PMin());
+            layer_bb[layer-1].Add(ebb.PMax());
+          }
+        for(auto & lbb : layer_bb)
+          {
+            if(lbb.PMin()(0) > lbb.PMax()(0))
+              lbb = bb;
+            else
+              lbb.Increase (lbb.Diam()/10);
+          }
+      }
+
     if (mparam.uselocalh)
       {
         const char * savetask = multithread.task;
         multithread.percent = 0;
 
         for(auto layer : Range(1, maxlayer+1))
-            mesh.SetLocalH (bb.PMin(), bb.PMax(), mparam.grading, layer);
+            mesh.SetLocalH (layer_bb[layer-1].PMin(), layer_bb[layer-1].PMax(), mparam.grading, layer);
 
         for(auto& v : geom.Vertices())
           {

@@ -17,6 +17,7 @@ namespace netgen
   struct MeshingData
   {
       int domain;
+      int layer = 1;
 
       // mesh for one domain (contains all adjacent surface elements)
       unique_ptr<Mesh> mesh;
@@ -39,7 +40,15 @@ namespace netgen
       Array<MeshingData> ret;
       auto num_domains = mesh.GetNDomains();
 
-      if(num_domains==1 || mp.only3D_domain_nr)
+      auto geo = mesh.GetGeometry();
+      auto domain_layer = [&](int dom)
+      {
+          if(geo && dom <= geo->GetNSolids())
+              return geo->GetSolid(dom-1).properties.layer;
+          return 1;
+      };
+
+      if((num_domains==1 && domain_layer(1)==1) || mp.only3D_domain_nr)
       {
           ret.SetSize(1);
           // no need to divide mesh, just fill in meshing data
@@ -68,6 +77,7 @@ namespace netgen
       {
           auto & md = ret[i];
           md.domain = i+1;
+          md.layer = domain_layer(md.domain);
 
           md.mp = mp;
           md.mp.maxh = min2 (mp.maxh, mesh.MaxHDomain(md.domain));
@@ -75,7 +85,7 @@ namespace netgen
           ret[i].mesh = make_unique<Mesh>();
           auto & m = *ret[i].mesh;
 
-          m.SetLocalH(mesh.GetLocalH());
+          m.SetLocalH(mesh.GetLocalH(md.layer));
 
           ipmap[i].SetSize(num_points);
           ipmap[i] = state0;   // 0; // PointIndex::INVALID;
@@ -550,12 +560,9 @@ namespace netgen
   {
      // todo: optimize: count elements, alloc all memory, copy vol elements in parallel
      static Timer t("MergeMeshes"); RegionTimer rt(t);
-     if(md.Size()==1)
+     if(md.Size()==1 && &mesh == md[0].mesh.get())
      {
-         // assume that mesh was never divided, no need to do anything
-         if(&mesh != md[0].mesh.get())
-             throw Exception("Illegal Mesh pointer in MeshingData");
-
+         // mesh was never divided, no need to do anything
          md[0].mesh.release();
          return;
      }
@@ -578,7 +585,7 @@ namespace netgen
              pmap[pi] = m_.pmap[pi];
 
          for (auto pi : Range(first_new_pi, m.Points().Range().Next()))
-             pmap[pi] = mesh.AddPoint(m[pi]);
+             pmap[pi] = mesh.AddPoint(m[pi], m_.layer);
 
 
          for ( auto el : m.VolumeElements() )
