@@ -7114,7 +7114,7 @@ namespace netgen
             if(sel_done[si])
               continue;
             sel_done.SetBit(si);
-            auto sel = surfelements[si];
+            Element2d sel(surfelements[si]);
             map<PointIndex, Array<PointIndex>> mapped_points;
             int nmapped = 0;
             for(auto i : Range(sel.GetNP()))
@@ -7158,7 +7158,7 @@ namespace netgen
             if(vol_done[ei])
               continue;
             vol_done.SetBit(ei);
-            auto el = volelements[ei];
+            Element el(volelements[ei]);
             map<PointIndex, Array<PointIndex>> mapped_points;
             int nmapped = 0;
             // Array<int> eledges;
