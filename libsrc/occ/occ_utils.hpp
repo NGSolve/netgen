@@ -358,22 +358,16 @@ namespace netgen
   inline auto Properties (TopoDS_Shape shape)
   {
     GProp_GProps props;
-    double tol;
+    constexpr double eps = 1e-6;
     switch (shape.ShapeType())
     {
       case TopAbs_SOLID:
       case TopAbs_COMPOUND:
       case TopAbs_COMPSOLID:
-        tol = 1e-2 * BRep_Tool::MaxTolerance(shape, TopAbs_FACE);
-        BRepGProp::VolumeProperties (shape, props, tol); break;
+        BRepGProp::VolumeProperties (shape, props, eps); break;
       case TopAbs_FACE:
       case TopAbs_SHELL:
-        tol = 1e-2 * BRep_Tool::MaxTolerance(shape, TopAbs_FACE);
-        BRepGProp::SurfaceProperties (shape, props, tol); break;
-      case TopAbs_WIRE:
-      case TopAbs_EDGE:
-        tol = 1e-2 * BRep_Tool::MaxTolerance(shape, TopAbs_EDGE);
-        BRepGProp::LinearProperties(shape, props, tol); break;
+        BRepGProp::SurfaceProperties (shape, props, eps); break;
       default:
         BRepGProp::LinearProperties(shape, props);
     }
