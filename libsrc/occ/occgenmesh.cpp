@@ -427,7 +427,7 @@ namespace netgen
     static Timer tsurfprop("surfprop");
     tsurfprop.Start();
     GProp_GProps sprops;
-    BRepGProp::SurfaceProperties(TopoDS::Face(geom.fmap(k)),sprops);
+    BRepGProp::SurfaceProperties(TopoDS::Face(geom.fmap(k)),sprops,1e-2);
     tsurfprop.Stop();
     if (sprops.Mass() < 0)
       throw Exception("Face " + ToString(k) + " is unbounded: its boundary runs the "
