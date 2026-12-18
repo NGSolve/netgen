@@ -704,7 +704,6 @@ namespace netgen
     bool mixed = false;
     // auto elementsonpoint = mesh.CreatePoint2SurfaceElementTable( faceindex );
     auto elementsonpoint = mesh.CreateCompressedPoint2SurfaceElementTable( faceindex );
-    Array<MeshPoint, PointIndex> savepoints(mesh.GetNP());
 
     Table<PointIndex> color_table;
     if(faceindex.IsValid())
@@ -718,24 +717,8 @@ namespace netgen
               break;
             }
 
-        Array<int, PointIndex> compress(mesh.GetNP());
-        Array<PointIndex> icompress;
-        for (int i = 0; i < seia.Size(); i++)
-          {
-            const Element2dRef & el = mesh[seia[i]];
-            for (int j = 0; j < el.GetNP(); j++)
-              compress[el[j]] = -1;
-          }
-        for (int i = 0; i < seia.Size(); i++)
-          {
-            const Element2dRef & el = mesh[seia[i]];
-            for (int j = 0; j < el.GetNP(); j++)
-              if (compress[el[j]] == -1)
-                {
-                  compress[el[j]] = icompress.Size();
-                  icompress.Append(el[j]);
-                }
-          }
+        // Compressed rows have the same first-encounter order as the face elements.
+        auto icompress = elementsonpoint.GetKeys();
 
         const auto & getDofs = [&] (int i)
           {
@@ -875,6 +858,7 @@ namespace netgen
      ParallelForRange( Range(color_table[icolor].Size()), [&](auto myrange)
      {
       Opti2dLocalData ld;
+      ArrayMem<MeshPoint, 30> savepoints;
       ld.uselocalh = mp.uselocalh;
       ld.loch = mp.maxh;
       ld.locmetricweight = metricweight;
@@ -951,11 +935,12 @@ namespace netgen
           if(mixed)
             {
               // save points, and project to tangential plane (only for optimization with Opti2SurfaceMinFunctionJacobian in mixed element meshes)
+              savepoints.SetSize(0);
               for (int j = 0; j < ld.locelements.Size(); j++)
                 {
                   const Element2dRef & el = mesh[ld.locelements[j]];
                   for (int k = 0; k < el.GetNP(); k++)
-                    savepoints[el[k]] = mesh[el[k]];
+                    savepoints.Append(mesh[el[k]]);
                 }
 
               for (int j = 0; j < ld.locelements.Size(); j++)
@@ -1007,13 +992,15 @@ namespace netgen
           if(mixed)
             {
               // restore other points
+              size_t saved_point = 0;
               for (int j = 0; j < ld.locelements.Size(); j++)
                 {
                   const Element2dRef & el = mesh[ld.locelements[j]];
                   for (int k = 0; k < el.GetNP(); k++)
                     {
                       PointIndex hhpi = el[k];
-                      if (hhpi != pi) mesh[hhpi] = savepoints[hhpi];
+                      if (hhpi != pi) mesh[hhpi] = savepoints[saved_point];
+                      saved_point++;
                     }
                 }
             }
