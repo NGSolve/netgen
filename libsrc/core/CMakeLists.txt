@@ -46,7 +46,8 @@ if (CMAKE_CXX_COMPILER_ID MATCHES "GNU" AND USE_PYTHON)
     # for compatibility
     set(cxx_abi_version 17)
     message(STATUS "GNU C++ ABI version: ${cxx_abi_version}")
-    target_compile_options(ngcore PUBLIC "-fabi-version=${cxx_abi_version}")
+    target_compile_options(ngcore PUBLIC
+      "$<$<COMPILE_LANG_AND_ID:CXX,GNU>:-fabi-version=${cxx_abi_version}>")
   endif()
 endif()
 
