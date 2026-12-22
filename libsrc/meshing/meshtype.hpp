@@ -909,6 +909,9 @@ inline ostream & operator<<(ostream  & s, const MiniElement2dT<TINDEX> & el)
     flagstruct flags;
   };
 
+  /// first archive version with the geometry info of surface elements and segments
+  constexpr const char * archive_geominfo_version = "v6.2.2608-150";
+
   /*
     Handle to a surface element: header, point numbers, geom info and the number of point slots.
     Refers to a slot of the mesh's surface element array or to the storage of an Element2d value.
@@ -991,12 +994,6 @@ inline ostream & operator<<(ostream  & s, const MiniElement2dT<TINDEX> & el)
     auto NewestVertex() const { return h->newest_vertex; }
 
     DLL_HEADER void DoArchive (Archive & ar);
-    /// geometry info of the points, not part of DoArchive
-    void DoArchiveGeomInfo (Archive & ar)
-    {
-      for (int k = 0; k < GetNP(); k++)
-        ar & gi[k].trignum & gi[k].u & gi[k].v;
-    }
 
     void SetIndex (FaceRegionIndex si) { h->index = si; }
     FaceRegionIndex GetIndex () const { return h->index; }
@@ -1548,12 +1545,6 @@ inline ostream & operator<<(ostream  & s, const MiniElement2dT<TINDEX> & el)
     void SetIndex (EdgeRegionIndex i) { index = i; }
 
     void DoArchive (Archive & ar);
-    /// geometry info of the end points, not part of DoArchive
-    void DoArchiveGeomInfo (Archive & ar)
-    {
-      for (auto & epgi : epgeominfo)
-        ar & epgi.gi.trignum & epgi.gi.u & epgi.gi.v & epgi.dist;
-    }
 
     static size_t OffsetPnums() { return offsetof(Segment, pnums); }
     static size_t OffsetIndex() { return offsetof(Segment, index); }

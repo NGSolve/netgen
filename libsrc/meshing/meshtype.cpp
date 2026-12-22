@@ -31,6 +31,8 @@ namespace netgen
     index = EdgeRegionIndex::INVALID;
   }    
 
+  static const VersionInfo geominfo_version (archive_geominfo_version);
+
   void Segment :: DoArchive (Archive & ar)
   {
     string * bcname_dummy = nullptr;
@@ -55,6 +57,9 @@ namespace netgen
           index_compat = edgenr_compat;
         SetIndex(EdgeRegionIndex::FromNr1(index_compat)); // archive stores 1-based, same as in-memory
       }
+    if (ar.GetVersion("netgen") >= geominfo_version)
+      for (auto & epgi : epgeominfo)
+        ar & epgi.gi.trignum & epgi.gi.u & epgi.gi.v & epgi.dist;
   }
 
 
@@ -167,6 +172,9 @@ namespace netgen
     ar.Do (nr1, GetNP());
     if (ar.Input())
       for (int k = 0; k < GetNP(); k++) pn[k] = PointIndex::FromNr1(nr1[k]);
+    if (ar.GetVersion("netgen") >= geominfo_version)
+      for (int k = 0; k < GetNP(); k++)
+        ar & gi[k].trignum & gi[k].u & gi[k].v;
   }
 
   void Element2dRef :: GetBox (const T_POINTS & points, Box3d & box) const
