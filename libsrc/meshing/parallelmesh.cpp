@@ -65,8 +65,8 @@ namespace netgen
       distant procs of vertices            -> pairs (local vertex, proc)
       volume elements                      (StridedElementArray::DoArchiveCurrent)
       regions of dimension 2, 1, 3, 0      -> descriptors including names
-      surface elements, their geometry info
-      segments, their geometry info
+      surface elements
+      segments
       point elements
 
     Element point numbers are mapped to the destination's local numbers before
@@ -637,8 +637,6 @@ namespace netgen
               for (auto & pi : el.PNums()) pi = loc_num (pi, dest);
               el.DoArchive (ar);
             }
-          for (auto sei : sels)
-            Element2d((*this)[sei]).DoArchiveGeomInfo (ar);
         }
 
         // segments
@@ -652,8 +650,6 @@ namespace netgen
               for (auto & pi : seg.PNums()) pi = loc_num (pi, dest);
               seg.DoArchive (ar);
             }
-          for (auto segi : segs)
-            Segment((*this)[segi]).DoArchiveGeomInfo (ar);
         }
 
         // point elements
@@ -796,12 +792,8 @@ namespace netgen
     ar & Regions<2>() & Regions<1>() & Regions<3>() & Regions<0>();
 
     surfelements.DoArchiveCurrent (ar);
-    for (auto el : surfelements)
-      el.DoArchiveGeomInfo (ar);
 
     ar & segments;
-    for (auto & seg : segments)
-      seg.DoArchiveGeomInfo (ar);
 
     ar & pointelements;
     timer_unpack.Stop();
@@ -878,11 +870,9 @@ namespace netgen
       T_SURFELEMENTS el2d (surfelements);
       for (auto el : el2d) renum (el.PNums());
       el2d.DoArchiveCurrent (ar);
-      for (auto el : el2d) el.DoArchiveGeomInfo (ar);
       Array<Segment, SegmentIndex> el1d (segments);
       for (auto & seg : el1d) renum (seg.PNums());
       ar & el1d;
-      for (auto & seg : el1d) seg.DoArchiveGeomInfo (ar);
       Array<Element0d, PointElementIndex> el0d (pointelements);
       for (auto & el : el0d) if (el.pnum.IsValid()) el.pnum = globnum[el.pnum];
       ar & el0d;
@@ -927,11 +917,9 @@ namespace netgen
       for (auto el : el3d) m.volelements.Append (el);
       T_SURFELEMENTS el2d;
       el2d.DoArchiveCurrent (ar);
-      for (auto el : el2d) el.DoArchiveGeomInfo (ar);
       for (auto el : el2d) m.surfelements.Append (el);
       Array<Segment, SegmentIndex> el1d;
       ar & el1d;
-      for (auto & seg : el1d) seg.DoArchiveGeomInfo (ar);
       for (auto & seg : el1d) m.segments.Append (seg);
       Array<Element0d> el0d;
       ar & el0d;

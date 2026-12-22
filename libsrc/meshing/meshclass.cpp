@@ -2172,6 +2172,15 @@ namespace netgen
         archive & Regions<1>();
       }
 
+    if(archive.GetVersion("netgen") >= archive_geominfo_version)
+      {
+        // the element geominfo is archived by the elements
+        archive.NeedsVersion("netgen", archive_geominfo_version);
+        int igeomtype = geomtype;
+        archive & igeomtype;
+        geomtype = GEOM_TYPE(igeomtype);
+      }
+
     if (archive.HasFormat(1))
       archive & topology;
 

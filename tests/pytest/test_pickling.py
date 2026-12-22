@@ -116,5 +116,17 @@ def test_pickle_mesh():
         os.remove("msh1.vol.gz")
         os.remove("msh2.vol.gz")
 
+def test_pickle_occ_mesh_geominfo(tmp_path):
+    occ = pytest.importorskip("netgen.occ")
+    for shape, dim in [(occ.Cylinder(occ.Axes((0,0,0),occ.Z), 1, 2), 3),
+                       (occ.Circle((0,0),1).Face(), 2)]:
+        mesh = occ.OCCGeometry(shape, dim=dim).GenerateMesh(maxh=0.5)
+        mesh2 = pickle.loads(pickle.dumps(mesh))
+        assert [el.geominfo for el in mesh.Elements2D()] == [el.geominfo for el in mesh2.Elements2D()]
+        mesh.Save(str(tmp_path / "a.vol"))
+        mesh2.Save(str(tmp_path / "b.vol"))
+        a, b = [open(tmp_path / f).read().split("endmesh")[0] for f in ["a.vol", "b.vol"]]
+        assert a == b
+
 if __name__ == "__main__":
     test_pickle_mesh()
