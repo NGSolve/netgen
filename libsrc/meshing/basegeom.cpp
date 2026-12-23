@@ -191,7 +191,7 @@ namespace netgen
           return false;
       auto & f = *other_ptr;
 
-      if(tol < Dist(GetCenter(), f.GetCenter()))
+      if(tol < Dist(trafo(GetCenter()), f.GetCenter()))
           return false;
 
       // simple check: check if there is a bijective mapping of mapped edges
