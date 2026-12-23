@@ -34,3 +34,23 @@ def test_bitarray():
         assert b == (not bc)
 
 
+
+def test_bitarray_from_sequence():
+    import numpy as np
+    a = np.array([True, False, True])
+    for vals in (a, list(a), [1, 0, 1], (True, False, True)):
+        assert list(BitArray(vals)) == [True, False, True]
+
+def test_bitarray_setitem():
+    import numpy as np
+    import pytest
+    a = BitArray(4)
+    a.Clear()
+    a[1] = np.True_
+    a[2:4] = np.array([5]) > 3
+    assert list(a) == [False, True, True, True]
+    a[0:2] = BitArray([1, 0])
+    a[3] = 0
+    assert list(a) == [True, False, True, False]
+    with pytest.raises(TypeError):
+        a[0:2] = [False, False]

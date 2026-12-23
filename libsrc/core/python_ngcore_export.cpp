@@ -8,6 +8,15 @@
 using namespace ngcore;
 using namespace std;
 
+// Truth value of a scalar, the bool caster rejects numpy.bool_ and int.
+// Containers (no __bool__) go to the next overload.
+static bool ScalarToBool (py::handle v)
+{
+  if (!PyType_GetSlot(Py_TYPE(v.ptr()), Py_nb_bool))
+    throw py::next_overload();
+  return bool(py::bool_(v));
+}
+
 NB_MODULE(pyngcore, m) // NOLINT
 {
   NanobindModuleInit();
@@ -48,12 +57,15 @@ NB_MODULE(pyngcore, m) // NOLINT
   py::class_<BitArray>(m, "BitArray")
     .def(py::new_([] (size_t n) { return make_shared<BitArray>(n); }),py::arg("n"))
     .def(py::new_([] (const BitArray& a) { return make_shared<BitArray>(a); } ), py::arg("ba"))
-    .def(py::new_([] (const vector<bool> & a)
+    .def(py::new_([] (py::sequence a)
                   {
-                    auto ba = make_shared<BitArray>(a.size());
+                    if (py::isinstance<py::str>(a) || py::isinstance<py::bytes>(a))
+                      throw py::type_error("BitArray needs a sequence of bools");
+                    auto ba = make_shared<BitArray>(py::len(a));
                     ba->Clear();
-                    for (size_t i = 0; i < a.size(); i++)
-                      if (a[i]) ba->SetBit(i);
+                    // truth value of any object, a bool caster rejects numpy.bool_ and int
+                    for (size_t i = 0; i < ba->Size(); i++)
+                      if (py::bool_(py::object(a[i]))) ba->SetBit(i);
                     return ba;
                   } ), py::arg("vec"))
     .def(NGSPickle<BitArray>())
@@ -66,16 +78,18 @@ NB_MODULE(pyngcore, m) // NOLINT
                                              throw py::index_error();
                                            return self.Test(i);
                                          }, py::arg("pos"), "Returns bit from given position")
-    .def("__setitem__", [] (BitArray & self, int i, bool b)
+    .def("__setitem__", [] (BitArray & self, int i, py::object value)
                                          {
+                                           bool b = ScalarToBool(value);
                                            if (i < 0) i+=self.Size();
                                            if (i < 0 || i >= self.Size())
                                              throw py::index_error();
                                            if (b) self.SetBit(i); else self.Clear(i);
                                          }, py::arg("pos"), py::arg("value"), "Clear/Set bit at given position")
 
-    .def("__setitem__", [] (BitArray & self, py::slice inds, bool b)
+    .def("__setitem__", [] (BitArray & self, py::slice inds, py::object value)
                                          {
+                                           bool b = ScalarToBool(value);
                                            auto [start, step, n] = InitSlice (inds, self.Size());
 
                                            if (start == 0 && n == self.Size() && step == 1)
@@ -119,8 +133,9 @@ NB_MODULE(pyngcore, m) // NOLINT
                                              }
                                          }, py::arg("inds"), py::arg("ba"), "copy BitArray")
 
-    .def("__setitem__", [](BitArray & self,  IntRange range, bool b)
+    .def("__setitem__", [](BitArray & self,  IntRange range, py::object value)
       {
+        bool b = ScalarToBool(value);
         if (range.First() > range.Next() || range.Next() > self.Size())
           throw py::index_error("BitArray: range out of bounds");
         if (b)
