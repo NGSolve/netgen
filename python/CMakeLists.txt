@@ -31,23 +31,39 @@ install(FILES
         COMPONENT netgen
         )
 
-# build stub files for pybind11 packages
+# build stub files for the nanobind modules
+# (nanobind's stubgen writes a package into the -O directory itself, skips
+# underscore submodules and modules the package does not import)
 if(BUILD_STUB_FILES)
-execute_process(COMMAND ${Python3_EXECUTABLE} -c "from importlib.metadata import version; print(version('pybind11-stubgen'))" OUTPUT_VARIABLE stubgen_version RESULT_VARIABLE pybind11_stubgen)
-if(pybind11_stubgen AND NOT ${pybind11_stubgen} EQUAL 0)
-  message(WARNING "pybind11-stubgen not found, if you want to create stub files
-for better autocompletion support install it with pip.")
-else()
-  if(stubgen_version LESS "1.0")
-    message(WARNING "pybind11-stubgen version is too old, if you want to create stub files for better autocompletion support upgrade it with pip.")
-  else()
-  message("-- Found pybind11-stubgen version: ${stubgen_version}")
-  install(CODE "\
-  set(ENV{PYTHONPATH} ${CMAKE_INSTALL_PREFIX}/${NG_INSTALL_DIR_PYTHON})\n \
-  execute_process(COMMAND ${Python3_EXECUTABLE} -m pybind11_stubgen --ignore-all-errors netgen)\n \
-  execute_process(COMMAND ${Python3_EXECUTABLE} -m pybind11_stubgen --ignore-all-errors pyngcore)\n \
-  ")
-  install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../stubs/ DESTINATION ${NG_INSTALL_DIR_PYTHON} COMPONENT netgen)
+  # import netgen first, on Windows it adds the directory of the dlls pyngcore needs
+  set(stubgen "\"${Python3_EXECUTABLE}\" -c \"__import__('netgen') and __import__('runpy').run_path(r'${NB_STUBGEN}', run_name='__main__')\" -q")
+  set(pydir ${CMAKE_INSTALL_PREFIX}/${NG_INSTALL_DIR_PYTHON})
+  set(py_modules meshing)
+  set(ext_modules _meshing)
+  if(USE_GEOM2D)
+    list(APPEND py_modules geom2d)
+    list(APPEND ext_modules _geom2d)
   endif()
-endif()
+  if(USE_CSG)
+    list(APPEND py_modules csg)
+    list(APPEND ext_modules _csg)
+  endif()
+  if(USE_STLGEOM)
+    list(APPEND py_modules stl)
+    list(APPEND ext_modules _stl)
+  endif()
+  if(USE_OCC)
+    list(APPEND py_modules occ)
+    list(APPEND ext_modules _NgOCC)
+  endif()
+  set(stub_code "set(ENV{PYTHONPATH} ${pydir})\n")
+  string(APPEND stub_code "execute_process(COMMAND ${stubgen} -r -m pyngcore -O ${pydir}/pyngcore)\n")
+  string(APPEND stub_code "execute_process(COMMAND ${stubgen} -r -m netgen -O ${pydir}/netgen)\n")
+  foreach(m ${py_modules})
+    string(APPEND stub_code "execute_process(COMMAND ${stubgen} -m netgen.${m} -O ${pydir}/netgen)\n")
+  endforeach()
+  foreach(m ${ext_modules})
+    string(APPEND stub_code "execute_process(COMMAND ${stubgen} -m netgen.libngpy.${m} -o ${pydir}/netgen/libngpy/${m}.pyi)\n")
+  endforeach()
+  install(CODE "${stub_code}")
 endif(BUILD_STUB_FILES)

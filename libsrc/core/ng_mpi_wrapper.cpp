@@ -77,14 +77,14 @@ void InitMPI(std::optional<std::filesystem::path> mpi_lib_path) {
   } else {
 #ifdef NG_PYTHON
     // Use mpi4py to init MPI library and get the vendor name
-    auto mpi4py = py::module::import("mpi4py.MPI");
-    vendor = mpi4py.attr("get_vendor")()[py::int_(0)].cast<std::string>();
+    auto mpi4py = py::module_::import_("mpi4py.MPI");
+    vendor = py::cast<std::string>(mpi4py.attr("get_vendor")()[0]);
 
 #ifndef WIN32
     // Load mpi4py library (it exports all MPI symbols) to have all MPI symbols
     // available before the ng_mpi wrapper is loaded This is not necessary on
     // windows as the matching mpi dll is linked to the ng_mpi wrapper directly
-    mpi4py_lib_file = mpi4py.attr("__file__").cast<std::string>();
+    mpi4py_lib_file = py::cast<std::string>(mpi4py.attr("__file__"));
     mpi_lib =
         std::make_unique<SharedLibrary>(mpi4py_lib_file, std::nullopt, true);
     try {
