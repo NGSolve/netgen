@@ -263,6 +263,7 @@ DLL_HEADER void ExportNgOCC(py::module_ &m)
                max[i] = box.PMax()[i];
              }
            occ_geo->BuildVisualizationMesh(deflection, angle);
+           StatusRegion status("Preparing display data");
            gp_Pnt2d uv;
            gp_Pnt pnt;
            gp_Vec n;
@@ -334,6 +335,7 @@ DLL_HEADER void ExportNgOCC(py::module_ &m)
              }
            for (int i = 1; i <= occ_geo->fmap.Extent(); i++)
              {
+               SetThreadPercent(100. * i / occ_geo->fmap.Extent());
                auto face = TopoDS::Face(occ_geo->fmap(i));
                if (OCCGeometry::HaveProperties(face))
                  {

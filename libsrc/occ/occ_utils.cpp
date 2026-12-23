@@ -60,7 +60,11 @@ namespace netgen
     }
 
     int BuildTriangulation( const TopoDS_Shape & shape,
-                                         double deflection, double angle )
+                                         double deflection, double angle
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+                                         , const Message_ProgressRange & range
+#endif
+                                         )
     {
        BRepTools::Clean (shape);
 
@@ -75,7 +79,11 @@ namespace netgen
        aMeshParams.InternalVerticesMode     = true;
        aMeshParams.ControlSurfaceDeflection = true;
 
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+       BRepMesh_IncrementalMesh aMesher (shape, aMeshParams, range);
+#else
        BRepMesh_IncrementalMesh aMesher (shape, aMeshParams);
+#endif
        return  aMesher.GetStatusFlags();
     }
 }

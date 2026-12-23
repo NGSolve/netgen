@@ -26,6 +26,10 @@
 #define NETGEN_OCC_VERSION_AT_LEAST_MAJOR(MAJOR) \
   (NETGEN_OCC_VERSION_AT_LEAST(MAJOR, 0))
 
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+#include <Message_ProgressRange.hxx>
+#endif
+
 // #pragma clang diagnostic pop
 
 #include "meshing.hpp"
@@ -115,7 +119,11 @@ namespace netgen
     };
 
     int BuildTriangulation( const TopoDS_Shape & shape,
-                                         double deflection = 0.01, double angle = 0.5 );
+                                         double deflection = 0.01, double angle = 0.5
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+                                         , const Message_ProgressRange & range = Message_ProgressRange()
+#endif
+                                         );
 
 
     class MyExplorer

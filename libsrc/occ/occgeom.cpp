@@ -67,8 +67,43 @@
 
 #include <TopoDS_Iterator.hxx>
 
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+#include <Message_ProgressIndicator.hxx>
+#include <Message_ProgressScope.hxx>
+#endif
+
 namespace netgen
 {
+  // Shows the progress of an OCC operation as netgen status for its lifetime.
+  class OCCProgress
+  {
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+    class Indicator : public Message_ProgressIndicator
+    {
+      double scale;
+      bool cancelable;
+    public:
+      Indicator (double ascale, bool acancelable) : scale(ascale), cancelable(acancelable) { }
+      void Show (const Message_ProgressScope &, const bool) override
+      { SetThreadPercent(min(100., 100*scale*GetPosition())); }
+      bool UserBreak () override { return cancelable && multithread.terminate; }
+    };
+    Handle(Message_ProgressIndicator) indicator;
+#endif
+    StatusRegion status;
+  public:
+    OCCProgress (const string & task, double scale = 1, bool cancelable = true)
+      : status(task)
+    {
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+      indicator = new Indicator(scale, cancelable);
+#endif
+    }
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+    Message_ProgressRange Start () { return indicator->Start(); }
+#endif
+  };
+
   void LoadOCCInto(OCCGeometry* occgeo, const filesystem::path & filename);
   void PrintContents (OCCGeometry * geom);
 
@@ -1496,7 +1531,12 @@ namespace netgen
 
    void OCCGeometry :: BuildVisualizationMesh (double deflection, double angle)
    {
+      OCCProgress progress("Triangulating surfaces", 1, false);
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+      BuildTriangulation(shape, deflection, angle, progress.Start());
+#else
       BuildTriangulation(shape, deflection, angle);
+#endif
    }
 
 
@@ -1605,12 +1645,19 @@ namespace netgen
 
   }
 
+  static void CheckLoadCanceled()
+  {
+    if(multithread.terminate)
+      throw Exception("Loading canceled");
+  }
+
   void LoadOCCInto(OCCGeometry* occgeo, const filesystem::path & filename)
   {
       static Timer timer_all("LoadOCC"); RegionTimer rtall(timer_all);
       static Timer timer_readfile("LoadOCC-ReadFile");
       static Timer timer_transfer("LoadOCC-Transfer");
       static Timer timer_getnames("LoadOCC-get names");
+      multithread.terminate = 0;
 
       // Initiate a dummy XCAF Application to handle the STEP XCAF Document
       static Handle(XCAFApp_Application) dummy_app = XCAFApp_Application::GetApplication();
@@ -1633,7 +1680,11 @@ namespace netgen
       // Enable transfer of colours
       reader.SetColorMode(true);
       reader.SetNameMode(true);
-      int stat = reader.ReadFile(filename.string().c_str());
+      int stat;
+      {
+        StatusRegion status("Reading STEP file");
+        stat = reader.ReadFile(filename.string().c_str());
+      }
       timer_readfile.Stop();
 
       timer_transfer.Start();
@@ -1641,9 +1692,19 @@ namespace netgen
       {
         throw NgException("Couldn't load OCC geometry");
       }
+      CheckLoadCanceled();
 
-      reader.Transfer(step_doc);
+      {
+        // OCC reserves the second half for external files
+        OCCProgress progress("Converting geometry", 2);
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+        reader.Transfer(step_doc, progress.Start());
+#else
+        reader.Transfer(step_doc);
+#endif
+      }
       timer_transfer.Stop();
+      CheckLoadCanceled();
 
       // Read in the shape(s) and the colours present in the STEP File
       auto step_shape_contents = XCAFDoc_DocumentTool::ShapeTool(step_doc->Main());
@@ -1655,8 +1716,12 @@ namespace netgen
       // compound geometry as one shape
       auto main_shape = step_shape_contents->GetShape(step_shapes.Value(1)); 
 
-      step_utils::LoadProperties(main_shape, reader, step_doc);
+      {
+        StatusRegion status("Reading names and colors");
+        step_utils::LoadProperties(main_shape, reader, step_doc);
+      }
 
+      StatusRegion status("Building topology");
       occgeo->shape = main_shape;
       occgeo->assembly_tree = BuildAssemblyTree(step_shape_contents);
       occgeo->changed = 1;
@@ -1692,18 +1757,33 @@ namespace netgen
 
       IGESCAFControl_Reader reader;
 
-      int stat = reader.ReadFile(filename.string().c_str());
+      multithread.terminate = 0;
+      int stat;
+      {
+        StatusRegion status("Reading IGES file");
+        stat = reader.ReadFile(filename.string().c_str());
+      }
 
       if(stat != IFSelect_RetDone)
       {
         throw NgException("Couldn't load occ");
       }
+      CheckLoadCanceled();
 
       // Enable transfer of colours
       reader.SetColorMode(true);
       reader.SetNameMode(true);
 
-      reader.Transfer(iges_doc);
+      {
+        OCCProgress progress("Converting geometry");
+#if NETGEN_OCC_VERSION_AT_LEAST(7, 5)
+        reader.Transfer(iges_doc, progress.Start());
+#else
+        reader.Transfer(iges_doc);
+#endif
+      }
+      CheckLoadCanceled();
+      StatusRegion status("Building topology");
 
       // Read in the shape(s) and the colours present in the IGES File
       Handle(XCAFDoc_ShapeTool) iges_shape_contents = XCAFDoc_DocumentTool::ShapeTool(iges_doc->Main());
@@ -1810,6 +1890,7 @@ namespace netgen
       occgeo = new OCCGeometry;
 
       BRep_Builder aBuilder;
+      StatusRegion status("Loading BREP file");
       bool result = BRepTools::Read(occgeo->shape, filename.string().c_str(), aBuilder);
 
       if(!result)
