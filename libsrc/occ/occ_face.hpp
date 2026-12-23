@@ -4,6 +4,8 @@
 // #pragma clang diagnostic push
 // #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 
+#include <mutex>
+
 #include <GProp_GProps.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Face.hxx>
@@ -19,7 +21,8 @@ namespace netgen
     class OCCFace : public GeometryFace 
     {
         TopoDS_Face face;
-        GProp_GProps props;
+        mutable GProp_GProps props; // set by GetCenter
+        mutable std::once_flag props_flag;
         Box<3> bbox;
 
         Handle( Geom_Surface ) surface;

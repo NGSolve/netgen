@@ -19,7 +19,6 @@ namespace netgen
     OCCFace::OCCFace(TopoDS_Shape dshape)
         : face(TopoDS::Face(dshape))
     {
-        BRepGProp::SurfaceProperties (dshape, props);
         bbox = ::netgen::GetBoundingBox(face);
 
         surface = BRep_Tool::Surface(face);
@@ -70,6 +69,7 @@ namespace netgen
 
     Point<3> OCCFace::GetCenter() const
     {
+        std::call_once (props_flag, [&] { BRepGProp::SurfaceProperties (face, props); });
         return occ2ng( props.CentreOfMass() );
     }
 
