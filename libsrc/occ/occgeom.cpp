@@ -31,6 +31,7 @@
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepGProp.hxx>
 #include <BRepLib.hxx>
+#include <BRepMesh_IncrementalMesh.hxx>
 #include <BRepOffsetAPI_Sewing.hxx>
 #include <BRepTools.hxx>
 #include <IGESCAFControl_Reader.hxx>
@@ -336,33 +337,67 @@ namespace netgen
     return "none";
   }
 
+  // the curvature of the faces is sampled on OCC's triangulation
+  void OCCGeometry :: BuildFaceTriangulations() const
+  {
+    BuildTriangulation(shape);
+    for (int i = 1; i <= fmap.Extent(); i++)
+      {
+        TopoDS_Face face = TopoDS::Face(fmap(i));
+        TopLoc_Location loc;
+        if (!BRep_Tool::Triangulation (face, loc).IsNull())
+          continue;
+
+        Bnd_Box fbox;
+        BRepBndLib::Add (face, fbox);
+        double fx0, fy0, fz0, fx1, fy1, fz1;
+        fbox.Get (fx0, fy0, fz0, fx1, fy1, fz1);
+        const double fdiag = Dist (Point<3>(fx0,fy0,fz0), Point<3>(fx1,fy1,fz1));
+        IMeshTools_Parameters params;
+        params.Angle                    = 0.5;
+        params.Relative                 = false;
+        params.InParallel               = false;
+        params.MinSize                  = Precision::Confusion();
+        params.InternalVerticesMode     = true;
+        params.ControlSurfaceDeflection = true;
+        for (double rel : {0.1, 0.05, 0.02, 0.2, 0.01, 0.005})
+          {
+            BRepTools::Clean (face);   // stale partial data poisons retries
+            params.Deflection = std::max (rel * fdiag, 1e-6);
+            BRepMesh_IncrementalMesh remesher(face, params);
+            if (!BRep_Tool::Triangulation (face, loc).IsNull())
+              break;
+          }
+        if (BRep_Tool::Triangulation (face, loc).IsNull())
+          {
+            if (shape.Infinite())
+              throw Exception("Cannot generate mesh for an infinite geometry");
+            PrintMessage (1, "WARNING: OCC-Triangulation could not be built for face ",
+                          i, " - skipping curvature-based mesh size for it");
+          }
+      }
+  }
+
   void OCCGeometry :: Analyse(Mesh& mesh,
                               const MeshingParameters& mparam) const
   {
-    OCCSetLocalMeshSize(*this, mesh, mparam, occparam);
+    if (mparam.uselocalh)
+      BuildFaceTriangulations();
+    NetgenGeometry::Analyse(mesh, mparam);
   }
 
   bool OCCGeometry :: MeshFace(Mesh& mesh,
                                   const MeshingParameters& mparam, int nr, FlatArray<int, PointIndex> glob2loc) const
   {
     MeshingParameters local_mp = mparam;
-    auto face = TopoDS::Face(fmap(nr+1));
-    if(auto quad_dominated = OCCGeometry::GetProperties(face).quad_dominated; quad_dominated.has_value())
-      local_mp.quad = *quad_dominated;
+    local_mp.maxh = min2(mparam.maxh, face_maxh[nr]);
 
-    bool failed = OCCMeshFace(*this, mesh, glob2loc, local_mp, nr, PARAMETERSPACE, true);
+    facemeshstatus[nr] = -1;
+    bool failed = NetgenGeometry::MeshFace(mesh, local_mp, nr, glob2loc);
     if(failed)
-        failed = OCCMeshFace(*this, mesh, glob2loc, local_mp, nr, PLANESPACE, false);
-
-    if(failed)
-    {
-        facemeshstatus[nr] = -1;
         PrintError ("Problem in Surface mesh generation");
-    }
     else
-    {
         facemeshstatus[nr] = 1;
-    }
     return failed;
   }
 
@@ -1344,6 +1379,12 @@ namespace netgen
                   auto occ_face = make_unique<OCCFace>(f);
                   for(auto e : GetEdges(f))
                       occ_face->edges.Append( &GetEdge(e) );
+                  // the edges of an INTERNAL face would all be INTERNAL
+                  auto oriented = f;
+                  if(f.Orientation() == TopAbs_INTERNAL)
+                      oriented.Orientation(TopAbs_FORWARD);
+                  for(auto e : GetEdges(oriented))
+                      occ_face->AddEdgeUse( TopoDS::Edge(e), GetEdge(e) );
                   if(HaveProperties(f))
                       occ_face->properties = GetProperties(f);
                   tmp[i] = std::move(occ_face);
@@ -1549,8 +1590,8 @@ namespace netgen
 
    void OCCGeometry :: CalcBoundingBox ()
    {
-      boundingbox = ::netgen::GetBoundingBox(shape);
-      (*testout) << "Bounding Box = [" << boundingbox.PMin() << " - " << boundingbox.PMax() << "]" << endl;
+      bounding_box = ::netgen::GetBoundingBox(shape);
+      (*testout) << "Bounding Box = [" << bounding_box.PMin() << " - " << bounding_box.PMax() << "]" << endl;
       SetCenter();
    }
 

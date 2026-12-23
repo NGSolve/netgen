@@ -96,7 +96,8 @@ namespace nglib
       // slate
       me->DeleteMesh();
 
-      OCCSetLocalMeshSize(*occgeom, *me, mparam, occparam);
+      occgeom->SetOCCParameters(occparam);
+      occgeom->Analyse(*me, mparam);
 
       return(NG_OK);
    }
