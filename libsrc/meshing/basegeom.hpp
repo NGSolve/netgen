@@ -322,6 +322,8 @@ namespace netgen
     Array<std::pair<Point<3>, double>> restricted_h;
     Box<3> bounding_box;
     int dimension = 3;
+    // shorter edges do not restrict the mesh size
+    double min_edge_length = 0;
 
   public:
 
@@ -349,6 +351,9 @@ namespace netgen
     virtual Array<const GeometryVertex*> GetFaceVertices(const GeometryFace& face) const { return Array<const GeometryVertex*>{}; }
 
     void Clear();
+
+    // maxh of solids and faces restricts maxh of their faces and edges
+    void PropagateMaxH();
 
     virtual int GenerateMesh (shared_ptr<Mesh> & mesh, MeshingParameters & mparam);
 

@@ -862,6 +862,7 @@ namespace netgen
     struct Line
     {
       Point<3> p0, p1;
+      int layer, edgenr;
       inline double Length() const { return (p1-p0).Length(); }
       inline double Dist(const Line& other) const
       {
@@ -883,6 +884,20 @@ namespace netgen
       edges.SetSize0();
       faces.SetSize0();
       solids.SetSize0();
+  }
+
+  void NetgenGeometry :: PropagateMaxH()
+  {
+    for(auto & face : faces)
+      for(auto dom : { face->domin, face->domout })
+        if(dom >= 0 && dom < solids.Size())
+          face->properties.maxh = min2(face->properties.maxh, solids[dom]->properties.maxh);
+    for(auto & solid : solids)
+      for(auto edge : solid->free_edges)
+        edge->properties.maxh = min2(edge->properties.maxh, solid->properties.maxh);
+    for(auto & face : faces)
+      for(auto edge : face->edges)
+        edge->properties.maxh = min2(edge->properties.maxh, face->properties.maxh);
   }
 
   void NetgenGeometry :: ProcessIdentifications()
@@ -992,133 +1007,201 @@ namespace netgen
     mesh.SetGlobalH(mparam.maxh);
     mesh.SetMinimalH(mparam.minh);
 
-    mesh.SetLocalH(bounding_box.PMin(), bounding_box.PMax(),
-                   mparam.grading);
+    int maxlayer = 1;
+    for(auto & s : solids)
+      maxlayer = max2(maxlayer, s->properties.layer);
+    for(auto & f : faces)
+      maxlayer = max2(maxlayer, f->properties.layer);
+    for(auto & e : edges)
+      maxlayer = max2(maxlayer, e->properties.layer);
 
-    // only set meshsize for edges longer than this
-    double mincurvelength = 1e-3 * bounding_box.Diam();
+    Array<double> maxhdom(solids.Size());
+    for(auto i : Range(solids))
+      maxhdom[i] = min2(mparam.maxh, solids[i]->properties.maxh);
+    mesh.SetMaxHDomain(maxhdom);
+
+    Box<3> bb = bounding_box;
+    bb.Increase(bb.Diam()/10);
+
+    // with separate layers, each layer gets a mesh size tree on its own bounding box
+    Array<Box<3>> layer_bb(maxlayer);
+    layer_bb = bb;
+    if(maxlayer > 1)
+      {
+        layer_bb = Box<3>(Box<3>::EMPTY_BOX);
+        auto add = [&] (int layer, const Box<3> & box)
+          {
+            layer_bb[layer-1].Add(box.PMin());
+            layer_bb[layer-1].Add(box.PMax());
+          };
+        for(auto & f : faces)
+          add(f->properties.layer, f->GetBoundingBox());
+        for(auto & e : edges)
+          if(!e->IsDegenerated())
+            add(e->properties.layer, e->GetBoundingBox());
+        for(auto & lbb : layer_bb)
+          {
+            if(lbb.PMin()(0) > lbb.PMax()(0))
+              lbb = bb;
+            else
+              lbb.Increase(lbb.Diam()/10);
+          }
+      }
 
     if(mparam.uselocalh)
       {
-        double eps = 1e-10 * bounding_box.Diam();
         const char* savetask = multithread.task;
-        multithread.task = "Analyse Edges";
+        multithread.percent = 0;
 
-        // restrict meshsize on edges
+        for(auto layer : Range(1, maxlayer+1))
+          mesh.SetLocalH(layer_bb[layer-1].PMin(), layer_bb[layer-1].PMax(),
+                         mparam.grading, layer);
+
+        for(auto & v : vertices)
+          if(v->properties.maxh < 1e99)
+            mesh.GetLocalH(v->properties.layer)->SetH(v->GetPoint(), v->properties.maxh);
+
+        multithread.task = "Setting local mesh size (elements per edge)";
         for(auto i : Range(edges))
           {
+            if(multithread.terminate) break;
             multithread.percent = 100. * i/edges.Size();
-            const auto & edge = edges[i];
-            auto length = edge->GetLength();
-            // skip very short edges
-            if(length < mincurvelength)
-              continue;
-            static constexpr int npts = 20;
-            // restrict mesh size based on edge length
-            for(auto i : Range(npts+1))
-              mesh.RestrictLocalH(edge->GetPoint(double(i)/npts), length/mparam.segmentsperedge);
+            const auto & edge = *edges[i];
+            if(edge.IsDegenerated()) continue;
+            double length = edge.GetLength();
+            if(length < min_edge_length) continue;
 
-            // restrict mesh size based on edge curvature
-            double t = 0.;
-            auto p_old = edge->GetPoint(t);
-            while(t < 1.-eps)
+            // edges connecting close surfaces are not divided
+            bool is_identified_edge = false;
+            auto & v0 = edge.GetStartVertex();
+            auto & v1 = edge.GetEndVertex();
+            for(auto & ident : v0.identifications)
               {
-                t += edge->CalcStep(t, 1./mparam.curvaturesafety);
-                if(t < 1.)
-                  {
-                    auto p = edge->GetPoint(t);
-                    auto dist = (p-p_old).Length();
-                    mesh.RestrictLocalH(p, dist);
-                    p_old = p;
-                  }
+                auto other = ident.from == &v0 ? ident.to : ident.from;
+                if(other->nr == v1.nr && ident.type == Identifications::CLOSESURFACES)
+                  is_identified_edge = true;
+              }
+            if(is_identified_edge)
+              continue;
+
+            double localh = min2(length/mparam.segmentsperedge, edge.properties.maxh);
+            localh = max2(localh, mparam.minh);
+            int npts = max2(int(ceil(length/localh))*2, 2);
+            for(auto j : Range(npts+1))
+              mesh.RestrictLocalH(edge.GetPoint(double(j)/npts), localh, edge.properties.layer);
+          }
+
+        multithread.task = "Setting local mesh size (edge curvature)";
+        for(auto i : Range(edges))
+          {
+            if(multithread.terminate) break;
+            multithread.percent = 100. * i/edges.Size();
+            const auto & edge = *edges[i];
+            if(edge.IsDegenerated()) continue;
+            constexpr int nsections = 20;
+            for(auto j : Range(1, nsections+1))
+              {
+                double t = double(j)/nsections;
+                double curvature = edge.GetCurvature(t);
+                if(curvature < 1e99)
+                  mesh.RestrictLocalH(edge.GetPoint(t), ComputeH(curvature, mparam), edge.properties.layer);
               }
           }
 
-        multithread.task = "Analyse Faces";
-        // restrict meshsize on faces
+        multithread.task = "Setting local mesh size (face curvature)";
         for(auto i : Range(faces))
           {
+            if(multithread.terminate) break;
             multithread.percent = 100. * i/faces.Size();
-            const auto& face = faces[i];
-            face->RestrictH(mesh, mparam);
+            faces[i]->RestrictH(mesh, mparam);
           }
+        for(auto & face : faces)
+          face->RestrictHSingular(mesh, mparam);
 
         if(mparam.closeedgefac.has_value())
           {
-            multithread.task = "Analyse close edges";
+            multithread.task = "Setting local mesh size (close edges)";
             constexpr int sections = 100;
             Array<Line> lines;
             lines.SetAllocSize(sections*edges.Size());
-            BoxTree<3> searchtree(bounding_box.PMin(),
-                                  bounding_box.PMax());
-            for(const auto& edge : edges)
+            BoxTree<3> searchtree(bb.PMin(), bb.PMax());
+            for(auto & edge : edges)
               {
-                if(edge->GetLength() < eps)
+                if(edge->IsDegenerated())
                   continue;
-                double t = 0.;
-                auto p_old = edge->GetPoint(t);
-                auto t_old = edge->GetTangent(t);
-                t_old.Normalize();
-                for(auto i : IntRange(1, sections+1))
+                auto direction = [&] (double t)
                   {
-                    t = double(i)/sections;
-                    auto p_new = edge->GetPoint(t);
-                    auto t_new = edge->GetTangent(t);
-                    t_new.Normalize();
-                    auto cosalpha = fabs(t_old * t_new);
-                    if((i == sections) || (cosalpha < 0.98480775301220805937)) // 10 degrees
+                    auto d = edge->GetTangent(t);
+                    double len = d.Length();
+                    return len > 1e-290 ? (1./len) * d : d;
+                  };
+                double t_start = 0;
+                auto d0 = direction(0);
+                for(auto j : Range(1, sections+1))
+                  {
+                    double t = double(j)/sections;
+                    auto d1 = direction(t);
+                    if((j == sections) || fabs(d0*d1) < 0.98480775301220805937) // 10 degrees
                       {
-                        auto index = lines.Append({p_old, p_new});
-                        searchtree.Insert(p_old, p_new, index);
-                        p_old = p_new;
-                        t_old = t_new;
+                        Line line{edge->GetPoint(t_start), edge->GetPoint(t), edge->properties.layer, edge->nr};
+                        Box<3> box(line.p0, line.p1);
+                        searchtree.Insert(box.PMin(), box.PMax(), lines.Append(line));
+                        t_start = t;
+                        d0 = d1;
                       }
                   }
               }
+
+            // identified with or connected to an identified copy
+            auto is_identified = [&] (const GeometryEdge & e0, const GeometryEdge & e1)
+              {
+                if(e0.primary == e1.primary)
+                  return true;
+                for(auto v0 : { &e0.GetStartVertex(), &e0.GetEndVertex() })
+                  for(auto v1 : { &e1.GetStartVertex(), &e1.GetEndVertex() })
+                    if(v0->primary == v1->primary)
+                      return true;
+                return false;
+              };
+
             Array<int> linenums;
             for(auto i : Range(lines))
               {
-                const auto& line = lines[i];
-                if(line.Length() < eps) continue;
                 multithread.percent = 100.*i/lines.Size();
-                Box<3> box;
-                box.Set(line.p0);
-                box.Add(line.p1);
-                // box.Increase(max2(mesh.GetH(line.p0), mesh.GetH(line.p1)));
-                box.Increase(line.Length());
+                const auto & line = lines[i];
+                Box<3> box(line.p0, line.p1);
+                box.Increase(max2(mesh.GetH(box.PMin(), line.layer), mesh.GetH(box.PMax(), line.layer)));
                 double mindist = 1e99;
                 linenums.SetSize0();
-                searchtree.GetIntersecting(box.PMin(), box.PMax(),
-                                           linenums);
+                searchtree.GetIntersecting(box.PMin(), box.PMax(), linenums);
                 for(auto num : linenums)
                   {
-                    if(i == num) continue;
                     const auto & other = lines[num];
-                    if((line.p0 - other.p0).Length2() < eps ||
-                       (line.p0 - other.p1).Length2() < eps ||
-                       (line.p1 - other.p0).Length2() < eps ||
-                       (line.p1 - other.p1).Length2() < eps)
+                    if(i == num || line.layer != other.layer) continue;
+                    if(is_identified(*edges[line.edgenr], *edges[other.edgenr])) continue;
+                    if((line.p0 - other.p0).Length2() < 1e-15 ||
+                       (line.p0 - other.p1).Length2() < 1e-15 ||
+                       (line.p1 - other.p0).Length2() < 1e-15 ||
+                       (line.p1 - other.p1).Length2() < 1e-15)
                       continue;
                     mindist = min2(mindist, line.Dist(other));
                   }
-                if(mindist == 1e99) continue;
                 mindist /= *mparam.closeedgefac + 1e-10;
-                if(mindist < 1e-3 * bounding_box.Diam())
+                if(mindist < 1e-3 * bb.Diam())
                   {
                     (*testout) << "extremely small local h: " << mindist
-                               << " --> setting to " << 1e-3 * bounding_box.Diam() << endl;
-                    (*testout) << "somewhere near " << line.p0 << " - " << line.p1 << endl
-;
-                    mindist = 1e-3 * bounding_box.Diam();
+                               << " --> setting to " << 1e-3 * bb.Diam() << endl;
+                    (*testout) << "somewhere near " << line.p0 << " - " << line.p1 << endl;
+                    mindist = 1e-3 * bb.Diam();
                   }
-                mesh.RestrictLocalHLine(line.p0, line.p1, mindist);
+                mesh.RestrictLocalHLine(line.p0, line.p1, mindist, line.layer);
               }
           }
+
+        for(const auto& mspnt : mparam.meshsize_points)
+          mesh.RestrictLocalH(mspnt.pnt, mspnt.h, mspnt.layer);
         multithread.task = savetask;
       }
-
-    for(const auto& mspnt : mparam.meshsize_points)
-      mesh.RestrictLocalH(mspnt.pnt, mspnt.h, mspnt.layer);
 
     mesh.LoadLocalMeshSize(mparam.meshsizefilename);
   }
@@ -2284,6 +2367,7 @@ namespace netgen
   {
     multithread.percent = 0;
 
+    PropagateMaxH();
     // copy so that we don't change them outside
     MeshingParameters mparam = mp;
     if(restricted_h.Size())
