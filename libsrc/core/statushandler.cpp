@@ -30,6 +30,7 @@ namespace ngcore
 
   void ResetStatus()
   {
+    std::lock_guard<std::mutex> lock(status_mutex);
     SetStatMsg("idle");
 
     // for (int i = 0; i < msgstatus_stack.Size(); i++)
@@ -86,6 +87,7 @@ namespace ngcore
   
   void SetThreadPercent(double percent)
   {
+    std::lock_guard<std::mutex> lock(status_mutex);
     multithread.percent = percent;
     if(threadpercent_stack.Size() > 0)
       threadpercent_stack.Last() = percent;
