@@ -886,6 +886,38 @@ namespace netgen
       solids.SetSize0();
   }
 
+  void NetgenGeometry :: Identify(GeometryShape & me, GeometryShape & you, string name,
+                                  Identifications::ID_TYPE type, optional<Transformation<3>> trafo)
+  {
+    auto center = [] (const GeometryShape & s) -> Point<3>
+      {
+        if(auto v = dynamic_cast<const GeometryVertex*>(&s)) return v->GetPoint();
+        if(auto e = dynamic_cast<const GeometryEdge*>(&s)) return e->GetCenter();
+        if(auto f = dynamic_cast<const GeometryFace*>(&s)) return f->GetCenter();
+        throw Exception("Identify: only vertices, edges and faces can be identified");
+      };
+    if(!trafo)
+      trafo = Transformation<3>(center(you) - center(me));
+    if(!me.IsMappedShape(you, *trafo, 1e-6 * bounding_box.Diam()))
+      throw Exception("Identify: trafo does not map shape " + ToString(me.nr) +
+                      " onto shape " + ToString(you.nr));
+    me.identifications.Append( { &me, &you, *trafo, type, name } );
+    identifications_changed = true;
+  }
+
+  bool NetgenGeometry :: HaveIdentifications(Identifications::ID_TYPE type) const
+  {
+    auto have = [type] (auto & shapes)
+      {
+        for(auto & s : shapes)
+          for(auto & ident : s->identifications)
+            if(ident.type == type)
+              return true;
+        return false;
+      };
+    return have(vertices) || have(edges) || have(faces);
+  }
+
   void NetgenGeometry :: PropagateMaxH()
   {
     for(auto & face : faces)
@@ -902,6 +934,23 @@ namespace netgen
 
   void NetgenGeometry :: ProcessIdentifications()
   {
+      // remove identifications derived by a previous call
+      auto remove_derived = [] (auto & shapes)
+      {
+          for(auto & s : shapes)
+          {
+              auto & idents = s->identifications;
+              Array<ShapeIdentification> keep;
+              for(auto & ident : idents)
+                  if(!ident.derived)
+                      keep.Append(ident);
+              idents = std::move(keep);
+          }
+      };
+      remove_derived(vertices);
+      remove_derived(edges);
+      remove_derived(faces);
+
       for(auto i : Range(vertices))
           vertices[i]->nr = i;
       for(auto i : Range(edges))
@@ -919,7 +968,11 @@ namespace netgen
               s->nr = i;
               for(auto & ident : s->identifications)
                 if(s.get() == ident.from && s.get() != ident.to)
-                  ident.to->identifications.Append(ident);
+                {
+                  auto mirrored = ident;
+                  mirrored.derived = true;
+                  ident.to->identifications.Append(mirrored);
+                }
           }
       };
 
@@ -929,7 +982,7 @@ namespace netgen
           for(auto e : static_cast<GeometryFace*>(ident.from)->edges)
             for(auto e_other : static_cast<GeometryFace*>(ident.to)->edges)
               if(ident.trafo && e->IsMappedShape(*e_other, *ident.trafo, tol))
-                e->identifications.Append( {e, e_other, ident.trafo, ident.type, ident.name} );
+                e->identifications.Append( {e, e_other, ident.trafo, ident.type, ident.name, true} );
 
       for(auto & e : edges)
         for(auto & ident: e->identifications)
@@ -951,7 +1004,7 @@ namespace netgen
                   swap(pto[0], pto[1]);
 
               for(auto i : Range(2))
-                  pfrom[i]->identifications.Append( {pfrom[i], pto[i], ident.trafo, ident.type, ident.name} );
+                  pfrom[i]->identifications.Append( {pfrom[i], pto[i], ident.trafo, ident.type, ident.name, true} );
           }
 
       mirror_identifications(vertices);
@@ -962,7 +1015,10 @@ namespace netgen
       auto find_primary = [&] (auto & shapes)
       {
           for(auto &s : shapes)
+          {
               s->primary = s.get();
+              s->primary_to_me = nullopt;
+          }
 
           bool changed = true;
 
@@ -2594,6 +2650,12 @@ namespace netgen
     multithread.percent = 0;
 
     PropagateMaxH();
+    if(identifications_changed)
+      {
+        ProcessIdentifications();
+        identifications_changed = false;
+      }
+
     // copy so that we don't change them outside
     MeshingParameters mparam = mp;
     if(restricted_h.Size())

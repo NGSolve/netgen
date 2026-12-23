@@ -56,6 +56,7 @@ namespace netgen
     optional<Transformation<3>> trafo;
     Identifications::ID_TYPE type;
     string name = "";
+    bool derived = false;  // added by ProcessIdentifications
   };
 
   class DLL_HEADER GeometryShape
@@ -314,6 +315,7 @@ namespace netgen
   class DLL_HEADER NetgenGeometry
   {
     unique_ptr<Refinement> ref;
+    bool identifications_changed = false;
   protected:
     Array<unique_ptr<GeometryVertex>> vertices;
     Array<unique_ptr<GeometryEdge>> edges;
@@ -351,6 +353,12 @@ namespace netgen
     virtual Array<const GeometryVertex*> GetFaceVertices(const GeometryFace& face) const { return Array<const GeometryVertex*>{}; }
 
     void Clear();
+
+    // identify shape me with shape you (vertices, edges or faces),
+    // trafo maps me onto you, default is the translation of the centers
+    void Identify(GeometryShape & me, GeometryShape & you, string name,
+                  Identifications::ID_TYPE type, optional<Transformation<3>> trafo = nullopt);
+    bool HaveIdentifications(Identifications::ID_TYPE type) const;
 
     // maxh of solids and faces restricts maxh of their faces and edges
     void PropagateMaxH();
