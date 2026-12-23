@@ -1527,66 +1527,292 @@ namespace netgen
     multithread.task = savetask;
   }
 
-  bool NetgenGeometry :: MeshFace(Mesh& mesh, const MeshingParameters& mparam,
+  namespace
+  {
+    struct ParameterSpaceException {};
+
+    // charts in the parameter space of a face, the local coordinates are the
+    // (u,v) parameters transformed such that the first front edge is
+    // mapped to the x-axis with its 3d length
+    class Meshing2ParameterSpace : public Meshing2
+    {
+      const GeometryFace & face;
+      Box<2> extended;
+      Point<2> psp1;
+      Mat<2,2> Amat, Amatinv;
+
+    public:
+      Meshing2ParameterSpace(const NetgenGeometry & geo, const GeometryFace & aface,
+                             const MeshingParameters & mparam, const Box<3> & bbox)
+        : Meshing2(geo, mparam, bbox), face(aface)
+      {
+        auto box = face.GetParameterDomain().face;
+        auto d = 0.01 * (box.PMax() - box.PMin());
+        extended = Box<2>(box.PMin() - d, box.PMax() + d);
+      }
+
+    protected:
+      void DefineTransformation(const Point<3> & p1, const Point<3> & p2,
+                                const PointGeomInfo * gi1, const PointGeomInfo * gi2) override
+      {
+        Point<2> uv1(gi1->u, gi1->v), uv2(gi2->u, gi2->v);
+        if(!extended.IsIn(uv1) || !extended.IsIn(uv2))
+          throw ParameterSpaceException();
+        psp1 = uv1;
+
+        // oriented normal: the face is on the left of the front
+        auto n = face.GetNormal(p1, gi1);
+        Point<3> x;
+        Vec<3> du, dv, du2, dv2;
+        // at a singular point (apex) the limit along the front
+        if(!face.Evaluate(gi1->u, gi1->v, x, du, dv))
+          {
+            auto uvl = uv1 + 1e-3 * (uv2-uv1);
+            if(!face.Evaluate(uvl[0], uvl[1], x, du, dv))
+              throw ParameterSpaceException();
+            n = Cross(du, dv).Normalize();
+            if(face.reversed) n *= -1;
+          }
+        if(!face.Evaluate(gi2->u, gi2->v, x, du2, dv2))
+          {
+            du2 = du;
+            dv2 = dv;
+          }
+        if(IsCollapsed(du, dv) && IsCollapsed(du2, dv2))
+          throw ParameterSpaceException();
+
+        // A maps tangential coordinates (along p1->p2, normal x (p2-p1)) to (u,v)
+        Mat<3,2> D;
+        for(int i = 0; i < 3; i++)
+          {
+            D(i,0) = du(i);
+            D(i,1) = dv(i);
+          }
+        Mat<2,2> DTD = Trans(D) * D;
+        if(Det(DTD) == 0) throw ParameterSpaceException();
+        Mat<2,2> DTDinv;
+        CalcInverse(DTD, DTDinv);
+        Vec<3> y1 = (p2-p1).Normalize();
+        Vec<3> y2 = Cross(n, y1).Normalize();
+        Mat<3,2> Y;
+        for(int i = 0; i < 3; i++)
+          {
+            Y(i,0) = y1(i);
+            Y(i,1) = y2(i);
+          }
+        Mat<2,2> A = DTDinv * Trans(D) * Y;
+        if(Det(A) == 0) throw ParameterSpaceException();
+        Mat<2,2> Ainv;
+        CalcInverse(A, Ainv);
+
+        Vec<2> t = Ainv * (uv2-uv1);
+        double r = t.Length();
+        Mat<2,2> R;
+        R(0,0) = t(0)/r;
+        R(1,0) = t(1)/r;
+        R(0,1) = -R(1,0);
+        R(1,1) = R(0,0);
+        Amat = A * R;
+        Amatinv = Trans(R) * Ainv;
+      }
+
+      void TransformToPlain(const Point<3> & locpoint, const MultiPointGeomInfo & gi,
+                            Point<2> & plainpoint, double h, int & zone) override
+      {
+        auto & pgi = gi.GetPGI(1);
+        Point<2> uv(pgi.u, pgi.v);
+        plainpoint = Point<2>(1/h * (Amatinv * (uv-psp1)));
+        zone = 0;
+      }
+
+      int TransformFromPlain(const Point<2> & plainpoint, Point<3> & locpoint,
+                             PointGeomInfo & gi, double h) override
+      {
+        Point<2> uv = Point<2>(h * (Amat * Vec<2>(plainpoint)) + Vec<2>(psp1));
+        gi.u = uv[0];
+        gi.v = uv[1];
+        gi.trignum = face.nr+1;
+        locpoint = face.GetPoint(gi);
+        return 0;
+      }
+
+      double CalcLocalH(const Point<3> & p, double gh) const override { return gh; }
+    };
+
+    // returns true if meshing failed
+    bool MeshFaceOnChart(const NetgenGeometry & geo, Mesh & mesh, const Box<3> & bbox,
+                         const MeshingParameters & mparam, int k,
+                         FlatArray<int, PointIndex> glob2loc, bool parameterspace)
+    {
+      const auto & face = geo.GetFace(k);
+      PrintMessage(2, "Face ", k+1, " / ", geo.GetNFaces(),
+                   parameterspace ? " (parameter space projection)" : " (plane space projection)");
+
+      unique_ptr<Meshing2> meshing;
+      if(parameterspace)
+        meshing = make_unique<Meshing2ParameterSpace>(geo, face, mparam, bbox);
+      else
+        meshing = make_unique<Meshing2>(geo, mparam, bbox);
+
+      auto segments = face.GetBoundary(mesh);
+      auto geominfo = [&] (const Segment & seg, int i)
+        {
+          PointGeomInfo gi;
+          gi.trignum = k+1;
+          gi.u = seg.GeomInfo(i).u;
+          gi.v = seg.GeomInfo(i).v;
+          return gi;
+        };
+
+      glob2loc = 0;
+      if(parameterspace)
+        {
+          // points are identified by global number and (u,v), a seam vertex
+          // has different (u,v) on both sides
+          Box<2> uv_box(Box<2>::EMPTY_BOX);
+          double tol = 1e99;
+          for(auto & seg : segments)
+            {
+              Point<2> uv0(seg.GeomInfo(0).u, seg.GeomInfo(0).v), uv1(seg.GeomInfo(1).u, seg.GeomInfo(1).v);
+              uv_box.Add(uv0);
+              uv_box.Add(uv1);
+              tol = min2(tol, Dist(uv0, uv1));
+            }
+          BoxTree<2> uv_tree(uv_box);
+          uv_tree.SetTolerance(0.9 * tol);
+
+          Array<int> found_points;
+          for(auto & seg : segments)
+            {
+              PointGeomInfo gi[2] = { geominfo(seg, 0), geominfo(seg, 1) };
+              Front2PointIndex locpnum[2];
+              for(int j = 0; j < 2; j++)
+                {
+                  Point<2> uv = { gi[j].u, gi[j].v };
+                  uv_tree.GetIntersecting(uv, uv, found_points);
+                  bool found = false;
+                  for(auto & fp : found_points)
+                    if(meshing->GetGlobalIndex(Front2PointIndex::FromNr1(fp)) == seg[j])
+                      {
+                        locpnum[j] = Front2PointIndex::FromNr1(fp);
+                        found = true;
+                      }
+                  if(!found)
+                    {
+                      locpnum[j] = meshing->AddPoint(mesh[seg[j]], seg[j]);
+                      glob2loc[seg[j]] = locpnum[j].Nr1();
+                      uv_tree.Insert(uv, locpnum[j].Nr1());
+                    }
+                }
+              meshing->AddBoundaryElement(locpnum[0], locpnum[1], gi[0], gi[1]);
+            }
+        }
+      else
+        for(auto & seg : segments)
+          for(auto pi : { seg[0], seg[1] })
+            if(glob2loc[pi] == 0)
+              glob2loc[pi] = meshing->AddPoint(mesh[pi], pi).Nr1();
+
+      for(const auto & vert : geo.GetFaceVertices(face))
+        {
+          PointIndex pi = PointIndex::FromNr0(vert->nr);
+          if(glob2loc[pi] == 0)
+            {
+              Point<3> p = mesh[pi];
+              MultiPointGeomInfo mgi;
+              mgi.AddPointGeomInfo(face.Project(p));
+              glob2loc[pi] = meshing->AddPoint(mesh[pi], pi, &mgi).Nr1();
+            }
+        }
+
+      if(!parameterspace)
+        for(auto & seg : segments)
+          meshing->AddBoundaryElement(seg[0], seg[1], geominfo(seg, 0), geominfo(seg, 1));
+
+      if(auto area = face.GetArea())
+        {
+          if(*area < 0)
+            throw Exception("Face " + ToString(k+1) + " is unbounded: its boundary runs the "
+                            "wrong way (e.g. a rectangle with negative width or height)");
+          meshing->SetMaxArea(2 * *area);
+        }
+
+      auto noldsurfels = mesh.GetNSE();
+      // TODO: check overlap not correctly working here
+      MeshingParameters mp = mparam;
+      mp.checkoverlap = false;
+      bool failed;
+      try
+        {
+          static Timer t("GenerateMesh"); RegionTimer reg(t);
+          failed = meshing->GenerateMesh(mesh, mp, min2(mparam.maxh, face.properties.maxh),
+                                         k+1, face.properties.layer) != MESHING2_OK;
+        }
+      catch(ParameterSpaceException &)
+        {
+          failed = true;
+        }
+
+      auto newels = mesh.SurfaceElements().Range().Modify(noldsurfels, 0);
+
+      // In parameter space a strongly distorted parametrization can fold the
+      // mesh without the mesher noticing: triangles flipped against the
+      // surface normal
+      if(!failed && parameterspace)
+        {
+          size_t npos = 0, nneg = 0;
+          for(SurfaceElementIndex sei : newels)
+            {
+              Element2d el(mesh[sei]);
+              if(el.GetNP() != 3) continue;
+              Point<3> p0 = mesh[el[0]], p1 = mesh[el[1]], p2 = mesh[el[2]];
+              Vec<3> n = Cross(p1-p0, p2-p0);
+              Vec<3> ns = face.GetNormal(Center(p0, p1, p2), &el.GeomInfo()[0]);
+              // only clearly flipped triangles, not degenerate ones
+              double c = n * ns / (n.Length() * ns.Length() + 1e-300);
+              if(c > 0.5) npos++;
+              if(c < -0.5) nneg++;
+            }
+          if(npos && nneg)
+            {
+              PrintMessage(2, "Face ", k+1, ": ", min(npos, nneg), " folded triangles in parameter space");
+              failed = true;
+            }
+        }
+
+      // the caller tries again in plane space
+      if(failed && parameterspace)
+        {
+          for(SurfaceElementIndex sei : newels)
+            mesh.Delete(sei);
+          mesh.Compress();
+          return true;
+        }
+
+      for(SurfaceElementIndex sei : newels)
+        mesh[sei].SetIndex(FaceRegionIndex::FromNr0(k));
+      if(!failed)
+        geo.SplitBentEdges(mesh, mparam, noldsurfels);
+
+      auto n_illegal_trigs = mesh.FindIllegalTrigs();
+      PrintMessage(3, n_illegal_trigs, " illegal triangles");
+      return failed;
+    }
+  }
+
+  bool NetgenGeometry :: MeshFace(Mesh& mesh, const MeshingParameters& mp,
                      int k, FlatArray<int, PointIndex> glob2loc) const
   {
     multithread.percent = 100. * k/faces.Size();
     const auto& face = *faces[k];
-    auto bb = face.GetBoundingBox();
-    bb.Increase(bb.Diam()/10);
-    Meshing2 meshing(*this, mparam, bb);
-    glob2loc = 0;
-    int cntp = 0;
+    MeshingParameters mparam = mp;
+    if(face.properties.quad_dominated)
+      mparam.quad = *face.properties.quad_dominated;
 
-    auto segments = face.GetBoundary(mesh);
-    for(auto& seg : segments)
-      {
-        for(auto j : Range(2))
-          {
-            auto pi = seg[j];
-            if(glob2loc[pi] == 0)
-              {
-                meshing.AddPoint(mesh[pi], pi);
-                cntp++;
-                glob2loc[pi] = cntp;
-              }
-          }
-      }
-    for(const auto& vert : GetFaceVertices(face))
-      {
-        PointIndex pi = PointIndex::FromNr0(vert->nr);
-        if(glob2loc[pi] == 0)
-          {
-            auto gi = face.Project(mesh[pi]);
-            MultiPointGeomInfo mgi;
-            mgi.AddPointGeomInfo(gi);
-            meshing.AddPoint(mesh[pi], pi, &mgi);
-            cntp++;
-            glob2loc[pi] = cntp;
-          }
-      }
-    for(auto & seg : segments)
-      {
-        PointGeomInfo gi0, gi1;
-        gi0.trignum = gi1.trignum = k+1;
-        gi0.u = seg.GeomInfo(0).u;
-        gi0.v = seg.GeomInfo(0).v;
-        gi1.u = seg.GeomInfo(1).u;
-        gi1.v = seg.GeomInfo(1).v;
-        meshing.AddBoundaryElement(seg[0], seg[1], gi0, gi1);
-      }
-
-    // TODO Set max area 2* area of face
-
-    auto noldsurfels = mesh.GetNSE();
-
-
-    static Timer t("GenerateMesh"); RegionTimer reg(t);
-    MESHING2_RESULT res = meshing.GenerateMesh(mesh, mparam, mparam.maxh, k+1, face.properties.layer);
-
-    for(SurfaceElementIndex sei : mesh.SurfaceElements().Range().Modify(noldsurfels, 0))
-      mesh[sei].SetIndex(FaceRegionIndex::FromNr0(k));
-    return res != MESHING2_OK;
+    if(face.HasParametrization() &&
+       !MeshFaceOnChart(*this, mesh, bounding_box, mparam, k, glob2loc, true))
+      return false;
+    return MeshFaceOnChart(*this, mesh, bounding_box, mparam, k, glob2loc, false);
   }
 
   // Splits the triangles of the primary face of dst whose vertices all lie

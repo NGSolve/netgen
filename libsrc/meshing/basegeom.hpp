@@ -389,7 +389,12 @@ namespace netgen
                      int nr, FlatArray<int, PointIndex> glob2loc) const;
     virtual void MapSurfaceMesh( Mesh & mesh, const GeometryFace & dst, std::map<tuple<PointIndex, int>, PointIndex> & mapto) const;
     virtual void OptimizeSurface(Mesh& mesh, const MeshingParameters& mparam) const;
-    virtual double BentEdgeAngle(const MeshingParameters& mparam) const { return 0; }
+    // surface edges turning by more are split
+    virtual double BentEdgeAngle(const MeshingParameters& mparam) const
+    {
+      if (mparam.curvaturesafety <= 0) return 0;
+      return min (max (1.0 / mparam.curvaturesafety, M_PI/3), 0.5*M_PI);
+    }
     void SplitBentEdges(Mesh& mesh, const MeshingParameters& mparam, int first = 0) const;
 
     virtual void FinalizeMesh(Mesh& mesh) const;
