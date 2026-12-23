@@ -62,11 +62,6 @@ namespace netgen
         periodic (gi1.v, gi2.v, vperiod, vmax);
     }
 
-    size_t OCCFace::GetNBoundaries() const
-    {
-        return 0;
-    }
-
     Point<3> OCCFace::GetCenter() const
     {
         std::call_once (props_flag, [&] { BRepGProp::SurfaceProperties (face, props); });
@@ -339,13 +334,6 @@ namespace netgen
     Point<3> OCCFace::GetPoint(const PointGeomInfo& gi) const
     {
         return occ2ng(surface->Value( gi.u, gi.v ));
-    }
-
-    void OCCFace::CalcEdgePointGI(const GeometryEdge& edge,
-            double t,
-            EdgePointGeomInfo& egi) const
-    {
-        throw Exception(ToString("not implemented") + __FILE__ + ":" + ToString(__LINE__));
     }
 
     Box<3> OCCFace::GetBoundingBox() const

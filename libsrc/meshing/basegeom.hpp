@@ -184,17 +184,69 @@ namespace netgen
   class DLL_HEADER GeometryFace : public GeometryShape
   {
   public:
+    // one oriented occurrence of an edge in the boundary of the face,
+    // the face is on the left side (with respect to du x dv),
+    // a seam edge occurs twice
+    struct EdgeUse
+    {
+      GeometryEdge * edge;
+      bool reversed;
+    };
+
+    struct ParameterDomain
+    {
+      Box<2> face;      // parameter range of the face
+      Box<2> surface;   // range projections stay in, not used for periodic parameters
+      double uperiod = 0, vperiod = 0;
+    };
+
+    // a boundary curve of the parameter domain that is one point of the
+    // surface (pole, apex), given by samples in the parameter domain
+    struct SingularPoint
+    {
+      Point<3> p;
+      Array<Point<2>> uv;
+    };
+
     Array<GeometryEdge*> edges;
+    // needed by the default GetBoundary
+    Array<EdgeUse> edgeuses;
     int domin=-1, domout=-1;
+    // face normal is -(du x dv) of the parametrization
+    bool reversed = false;
 
     virtual Point<3> GetCenter() const = 0;
-    virtual size_t GetNBoundaries() const = 0;
-    virtual Array<Segment> GetBoundary(const Mesh& mesh) const = 0;
+    // signed area, negative if the boundary runs the wrong way. Limits the
+    // meshed area if available
+    virtual optional<double> GetArea() const { return nullopt; }
+    virtual Array<Segment> GetBoundary(const Mesh& mesh) const;
 
+    // Optional parametrization (u,v) -> x of the face. If provided, generic
+    // implementations of the following functions are used: GetPoint,
+    // ProjectPointGI, GetNormal, AlignGeomInfo, GetCurvature, RestrictH,
+    // GetBoundary and faces are meshed in parameter space.
+    virtual bool HasParametrization() const { return false; }
+    virtual ParameterDomain GetParameterDomain() const;
+    // point and first derivatives for all (u,v), also outside of the domain
+    // (extrapolated or clamped), false if there are no derivatives (apex)
+    virtual bool Evaluate(double u, double v, Point<3> & p, Vec<3> & du, Vec<3> & dv) const;
+    // second derivatives, default by finite differences
+    virtual bool EvaluateSecond(double u, double v, Vec<3> & duu, Vec<3> & duv, Vec<3> & dvv) const;
+    // (u,v) of edgeuses[i] at edge parameter t, nullopt if not available
+    virtual optional<Point<2>> GetEdgeUseUV(int i, double t) const { return nullopt; }
+    // coarse triangles of the parameter domain to sample the curvature on,
+    // default is a grid of the domain's box
+    virtual Array<std::array<Point<2>,3>> GetParameterTriangulation() const;
+    // default are the degenerated edges in edgeuses
+    virtual Array<SingularPoint> GetSingularPoints() const;
+    // du, dv do not span the tangent plane (pole, apex)
+    bool IsSingular(const PointGeomInfo & gi) const;
+
+    // closest point on the face
     virtual PointGeomInfo Project(Point<3>& p) const = 0;
     // Project point using geo info. Fast if point is close to
     // parametrization in geo info.
-    virtual bool ProjectPointGI(Point<3>& p, PointGeomInfo& gi) const =0;
+    virtual bool ProjectPointGI(Point<3>& p, PointGeomInfo& gi) const;
     // geominfo of the point p on the face, gi is the start value
     void UpdateGeomInfo(const Point<3>& p, PointGeomInfo& gi) const
     {
@@ -209,20 +261,19 @@ namespace netgen
       gi = Project(pnew);
       return (p-pnew).Length() < 1e-10 * GetBoundingBox().Diam() ;
     }
-    virtual Point<3> GetPoint(const PointGeomInfo& gi) const = 0;
+    virtual Point<3> GetPoint(const PointGeomInfo& gi) const;
     // makes the parameters of two points consistent for interpolation:
     // periodic parameters, at singular points (poles) the other one's parameter
-    virtual void AlignGeomInfo(PointGeomInfo& gi1, PointGeomInfo& gi2) const { ; }
-    virtual void CalcEdgePointGI(const GeometryEdge& edge,
-                                 double t,
-                                 EdgePointGeomInfo& egi) const = 0;
+    virtual void AlignGeomInfo(PointGeomInfo& gi1, PointGeomInfo& gi2) const;
     virtual Box<3> GetBoundingBox() const = 0;
 
     // Get curvature in point from local coordinates in PointGeomInfo
-    virtual double GetCurvature(const PointGeomInfo& gi) const = 0;
+    virtual double GetCurvature(const PointGeomInfo& gi) const;
 
-    virtual void RestrictH(Mesh& mesh, const MeshingParameters& mparam) const = 0;
-    virtual Vec<3> GetNormal(const Point<3>& p, const PointGeomInfo* gi = nullptr) const = 0;
+    virtual void RestrictH(Mesh& mesh, const MeshingParameters& mparam) const;
+    // at singular points, by the curvature one local h away
+    void RestrictHSingular(Mesh& mesh, const MeshingParameters& mparam) const;
+    virtual Vec<3> GetNormal(const Point<3>& p, const PointGeomInfo* gi = nullptr) const;
 
     virtual void PointBetween(const Point<3>& p1,
                               const Point<3>& p2,

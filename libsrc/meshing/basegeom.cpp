@@ -297,6 +297,456 @@ namespace netgen
   }
 
 
+  namespace
+  {
+    bool IsSingular(const Vec<3> & du, const Vec<3> & dv)
+    {
+      double m = max(du.Length(), dv.Length());
+      return Cross(du, dv).Length() <= 1e-8 * m * m;
+    }
+
+    // one derivative vanishes, more generous than IsSingular
+    bool IsCollapsed(const Vec<3> & du, const Vec<3> & dv)
+    {
+      double dum = du.Length(), dvm = dv.Length();
+      return min(dum, dvm) < 1e-6 * max(dum, dvm);
+    }
+
+    double Det3(const Vec<3> & a, const Vec<3> & b, const Vec<3> & c)
+    {
+      return a(0)*b(1)*c(2) + b(0)*c(1)*a(2) + a(1)*b(2)*c(0)
+        - a(2)*b(1)*c(0) - a(1)*b(0)*c(2) - b(2)*c(1)*a(0);
+    }
+
+    double ComputeH(double kappa, const MeshingParameters & mparam)
+    {
+      kappa *= mparam.curvaturesafety;
+      return max2(mparam.minh, (mparam.maxh*kappa < 1) ? mparam.maxh : 1/kappa);
+    }
+  }
+
+  GeometryFace::ParameterDomain GeometryFace :: GetParameterDomain() const
+  {
+    throw Exception("GetParameterDomain not implemented for " + Demangle(typeid(*this).name()));
+  }
+
+  bool GeometryFace :: Evaluate(double u, double v, Point<3> & p, Vec<3> & du, Vec<3> & dv) const
+  {
+    return false;
+  }
+
+  bool GeometryFace :: EvaluateSecond(double u, double v, Vec<3> & duu, Vec<3> & duv, Vec<3> & dvv) const
+  {
+    auto dom = GetParameterDomain();
+    double eps = 1e-6 * max(dom.face.PMax()[0]-dom.face.PMin()[0], dom.face.PMax()[1]-dom.face.PMin()[1]);
+    Point<3> p;
+    Vec<3> du0, dv0, du1, dv1, du2, dv2;
+    if(!Evaluate(u-eps, v, p, du0, dv0) || !Evaluate(u+eps, v, p, du1, dv1)
+       || !Evaluate(u, v+eps, p, du2, dv2))
+      return false;
+    duu = (0.5/eps) * (du1-du0);
+    duv = (0.5/eps) * (dv1-dv0);
+    if(!Evaluate(u, v-eps, p, du0, dv0))
+      return false;
+    dvv = (0.5/eps) * (dv2-dv0);
+    return true;
+  }
+
+  bool GeometryFace :: IsSingular(const PointGeomInfo & gi) const
+  {
+    Point<3> p;
+    Vec<3> du, dv;
+    return !Evaluate(gi.u, gi.v, p, du, dv) || netgen::IsSingular(du, dv);
+  }
+
+  Point<3> GeometryFace :: GetPoint(const PointGeomInfo& gi) const
+  {
+    if(!HasParametrization())
+      throw Exception("GetPoint not implemented for " + Demangle(typeid(*this).name()));
+    Point<3> p;
+    Vec<3> du, dv;
+    Evaluate(gi.u, gi.v, p, du, dv);
+    return p;
+  }
+
+  Array<std::array<Point<2>,3>> GeometryFace :: GetParameterTriangulation() const
+  {
+    auto box = GetParameterDomain().face;
+    constexpr int N = 8;
+    auto uv = [&] (int i, int j)
+      {
+        auto d = box.PMax() - box.PMin();
+        return Point<2>(box.PMin()[0] + d[0]*i/N, box.PMin()[1] + d[1]*j/N);
+      };
+    Array<std::array<Point<2>,3>> trigs;
+    for(auto i : Range(N))
+      for(auto j : Range(N))
+        {
+          trigs.Append({uv(i,j), uv(i+1,j), uv(i+1,j+1)});
+          trigs.Append({uv(i,j), uv(i+1,j+1), uv(i,j+1)});
+        }
+    return trigs;
+  }
+
+  Array<GeometryFace::SingularPoint> GeometryFace :: GetSingularPoints() const
+  {
+    Array<SingularPoint> points;
+    constexpr int N = 8;
+    for(auto i : Range(edgeuses))
+      {
+        auto & edge = *edgeuses[i].edge;
+        if(!edge.IsDegenerated())
+          continue;
+        SingularPoint sp;
+        sp.p = edge.GetStartVertex().GetPoint();
+        for(auto j : Range(N))
+          if(auto uv = GetEdgeUseUV(i, (j+0.5)/N))
+            sp.uv.Append(*uv);
+        points.Append(std::move(sp));
+      }
+    return points;
+  }
+
+  bool GeometryFace :: ProjectPointGI(Point<3>& p, PointGeomInfo& gi) const
+  {
+    if(!HasParametrization())
+      throw Exception("ProjectPointGI not implemented for " + Demangle(typeid(*this).name()));
+    constexpr double tol = 1e-10;
+
+    double u = gi.u, v = gi.v;
+    Point<3> x;
+    Vec<3> du, dv;
+    bool regular = Evaluate(u, v, x, du, dv);
+    if(Dist2(p, x) <= sqr(tol))
+      {
+        gi.trignum = nr+1;
+        return true;
+      }
+    if(!regular) return false;
+
+    auto dom = GetParameterDomain();
+    auto smin = dom.surface.PMin(), smax = dom.surface.PMax();
+    int count = 0;
+    Point<3> xold;
+    bool out = false;
+    do
+      {
+        count++;
+        // solve (x + lambda du + mu dv - p) perpendicular to du, dv
+        Vec<3> n = Cross(du, dv);
+        Vec<3> r = p - x;
+        double det = Det3(n, du, dv);
+        if(det < 1e-15) return false;
+        u += Det3(n, r, dv) / det;
+        v += Det3(n, du, r) / det;
+        if(!std::isfinite(u) || !std::isfinite(v)) return false;
+
+        // a non-uniform parametrisation can make a step leave the surface
+        // domain: clamp once, give up if it wants out again
+        double uc = dom.uperiod ? u : std::clamp(u, smin[0], smax[0]);
+        double vc = dom.vperiod ? v : std::clamp(v, smin[1], smax[1]);
+        if(uc != u || vc != v)
+          {
+            if(out) return false;
+            out = true;
+            u = uc; v = vc;
+          }
+        else
+          out = false;
+
+        xold = x;
+        if(!Evaluate(u, v, x, du, dv)) return false;
+      }
+    while(Dist2(xold, x) > sqr(tol) && count < 50);
+
+    if(count == 50) return false;
+    // close to a pole or apex a step can jump over periods and end at a
+    // stationary point that is not the closest
+    if((dom.uperiod && fabs(u-gi.u) > 0.5*dom.uperiod) ||
+       (dom.vperiod && fabs(v-gi.v) > 0.5*dom.vperiod))
+      return false;
+    p = x;
+    gi.u = u;
+    gi.v = v;
+    gi.trignum = nr+1;
+    return true;
+  }
+
+  void GeometryFace :: AlignGeomInfo(PointGeomInfo& gi1, PointGeomInfo& gi2) const
+  {
+    if(!HasParametrization())
+      return;
+    auto dom = GetParameterDomain();
+    // at a singular point (pole, apex) the parameter is arbitrary
+    auto singular = [&] (const PointGeomInfo & gi, bool & su, bool & sv)
+      {
+        Point<3> p;
+        Vec<3> du, dv;
+        Evaluate(gi.u, gi.v, p, du, dv);
+        double dum = du.Length(), dvm = dv.Length();
+        su = dum < 1e-8 * dvm;
+        sv = dvm < 1e-8 * dum;
+      };
+    bool su1, sv1, su2, sv2;
+    singular(gi1, su1, sv1);
+    singular(gi2, su2, sv2);
+    if(su1 && !su2) gi1.u = gi2.u;
+    if(su2 && !su1) gi2.u = gi1.u;
+    if(sv1 && !sv2) gi1.v = gi2.v;
+    if(sv2 && !sv1) gi2.v = gi1.v;
+    auto periodic = [] (double & a, double & b, double period, double pmax)
+      {
+        if(period == 0 || fabs(a-b) <= 0.5*period) return;
+        double & lo = (a < b) ? a : b;
+        double & hi = (a < b) ? b : a;
+        if(lo + period <= pmax + 1e-8*period) lo += period;
+        else hi -= period;
+      };
+    periodic(gi1.u, gi2.u, dom.uperiod, dom.face.PMax()[0]);
+    periodic(gi1.v, gi2.v, dom.vperiod, dom.face.PMax()[1]);
+  }
+
+  Vec<3> GeometryFace :: GetNormal(const Point<3>& p, const PointGeomInfo* gi) const
+  {
+    if(!HasParametrization())
+      throw Exception("GetNormal not implemented for " + Demangle(typeid(*this).name()));
+    PointGeomInfo gi_;
+    if(gi==nullptr)
+      {
+        auto p_ = p;
+        gi_ = Project(p_);
+        gi = &gi_;
+      }
+    auto unit = [&] (Vec<3> n) { return (reversed ? -1. : 1.) * n.Normalize(); };
+    Point<3> x;
+    Vec<3> du, dv;
+    bool regular = Evaluate(gi->u, gi->v, x, du, dv);
+    if(regular && !IsCollapsed(du, dv) && !netgen::IsSingular(du, dv))
+      return unit(Cross(du, dv));
+
+    auto box = GetParameterDomain().face;
+    auto c = box.Center();
+    if(regular && IsCollapsed(du, dv))
+      {
+        // the normal depends on the direction of approach, average around the
+        // singular point
+        bool ucollapsed = du.Length() < dv.Length();
+        auto d = box.PMax() - box.PMin();
+        Vec<3> sum = 0.;
+        constexpr int N = 16;
+        for(auto i : Range(N))
+          {
+            double s = (i+0.5) / N;
+            double u = ucollapsed ? box.PMin()[0] + s*d[0] : gi->u + 1e-3*(c[0]-gi->u);
+            double v = ucollapsed ? gi->v + 1e-3*(c[1]-gi->v) : box.PMin()[1] + s*d[1];
+            if(Evaluate(u, v, x, du, dv) && !netgen::IsSingular(du, dv))
+              sum += Cross(du, dv).Normalize();
+          }
+        if(sum.Length() > 1e-3*N)
+          return unit(sum);
+      }
+    // the limit towards the center of the domain
+    for(double f = 1e-6; f <= 0.1; f *= 10)
+      if(Evaluate(gi->u + f*(c[0]-gi->u), gi->v + f*(c[1]-gi->v), x, du, dv) &&
+         !netgen::IsSingular(du, dv))
+        return unit(Cross(du, dv));
+    return Vec<3>(0,0,0);
+  }
+
+  double GeometryFace :: GetCurvature(const PointGeomInfo& gi) const
+  {
+    if(!HasParametrization())
+      throw Exception("GetCurvature not implemented for " + Demangle(typeid(*this).name()));
+    Point<3> p;
+    Vec<3> du, dv, duu, duv, dvv;
+    if(!Evaluate(gi.u, gi.v, p, du, dv) || netgen::IsSingular(du, dv)
+       || !EvaluateSecond(gi.u, gi.v, duu, duv, dvv))
+      return 0;
+    auto n = Cross(du, dv);
+    n.Normalize();
+    // second fundamental form in the orthonormal frame of du and
+    // dv - f du, its larger absolute eigenvalue
+    double E = du*du, f = (du*dv) / E, G = (dv - f*du).Length2();
+    double L = duu*n, M = duv*n, N = dvv*n;
+    double a = L/E, b = (M - f*L) / sqrt(E*G), c = (N - 2*f*M + f*f*L) / G;
+    return 0.5*fabs(a+c) + sqrt(0.25*sqr(a-c) + b*b);
+  }
+
+  void GeometryFace :: RestrictH(Mesh& mesh, const MeshingParameters& mparam) const
+  {
+    if(!HasParametrization())
+      throw Exception("RestrictH not implemented for " + Demangle(typeid(*this).name()));
+    for(auto & trig : GetParameterTriangulation())
+      {
+        PointGeomInfo gi[3];
+        for(auto i : Range(3))
+          {
+            gi[i].trignum = nr+1;
+            gi[i].u = trig[i][0];
+            gi[i].v = trig[i][1];
+          }
+        RestrictHTrig(mesh, gi[0], gi[1], gi[2], mparam);
+      }
+  }
+
+  void GeometryFace :: RestrictHSingular(Mesh& mesh, const MeshingParameters& mparam) const
+  {
+    if(!HasParametrization())
+      return;
+    auto box = GetParameterDomain().face;
+    auto layer = properties.layer;
+    for(auto & sp : GetSingularPoints())
+      {
+        double h0 = mesh.GetH(sp.p, layer);
+        double h = h0;
+        for(auto uv : sp.uv)
+          {
+            Point<3> p;
+            Vec<3> du, dv;
+            if(!Evaluate(uv[0], uv[1], p, du, dv) || !IsCollapsed(du, dv))
+              continue;
+            // walk along the regular parameter into the face until |p-sp.p| = h0
+            int dir = du.Length() < dv.Length() ? 1 : 0;
+            double t0 = uv[dir];
+            double tmin = box.PMin()[dir], tmax = box.PMax()[dir];
+            double t1 = fabs(tmin-t0) > fabs(tmax-t0) ? tmin : tmax;
+            PointGeomInfo gi;
+            gi.trignum = nr+1;
+            gi.u = uv[0];
+            gi.v = uv[1];
+            auto dist = [&] (double t)
+              {
+                (dir == 1 ? gi.v : gi.u) = t;
+                return Dist(GetPoint(gi), sp.p);
+              };
+            if(dist(t1) > h0)
+              for([[maybe_unused]] auto k : Range(40))
+                {
+                  double tm = 0.5*(t0+t1);
+                  if(dist(tm) > h0) t1 = tm;
+                  else t0 = tm;
+                }
+            dist(t1);
+            if(!IsSingular(gi))
+              h = min2(h, ComputeH(GetCurvature(gi), mparam));
+          }
+        mesh.RestrictLocalH(sp.p, h, layer);
+      }
+  }
+
+  Array<Segment> GeometryFace :: GetBoundary(const Mesh& mesh) const
+  {
+    if(edgeuses.Size() == 0)
+      throw Exception("GetBoundary not implemented for " + Demangle(typeid(*this).name()));
+    auto & geom = *mesh.GetGeometry();
+    auto n_edges = geom.GetNEdges();
+    auto n_faces = static_cast<int>(geom.GetNFaces());
+
+    Array<Array<int>> uses_of_edge(n_edges);
+    for(auto i : Range(edgeuses))
+      {
+        auto & uses = uses_of_edge[edgeuses[i].edge->nr];
+        // the forward use first
+        if(uses.Size() && edgeuses[i].reversed == reversed)
+          uses.Insert(0, i);
+        else
+          uses.Append(i);
+        if(uses.Size() > 2)
+          throw Exception("have edge more than twice in face " + ToString(nr) + " " + properties.GetName());
+      }
+
+    optional<ParameterDomain> dom;
+    if(HasParametrization())
+      dom = GetParameterDomain();
+
+    Array<Segment> boundary;
+    for(auto seg : mesh.LineSegments())
+      {
+        const auto & ed = mesh.GetEdgeDescriptor(seg.GetIndex());
+        auto edgenr = ed.EdgeNr() - 1;
+        if(edgenr < 0 || edgenr >= n_edges)
+          continue;  // not on an edge of the geometry, handled below
+        if((ed.SurfNr(0) > n_faces || ed.SurfNr(1) > n_faces) &&
+           ed.SurfNr(0) != nr+1 && ed.SurfNr(1) != nr+1)
+          continue;
+
+        for(auto ui : uses_of_edge[edgenr])
+          {
+            Segment bseg = seg;
+            double dist[2] = { seg.EPGeomInfo(0).dist, seg.EPGeomInfo(1).dist };
+            // fixes normal-vector roundoff problem when endpoint is cone-tip
+            double delta = dist[1]-dist[0];
+            dist[0] += 1e-10*delta;
+            dist[1] -= 1e-10*delta;
+
+            for(auto i : Range(2))
+              {
+                PointGeomInfo gi;
+                Point<3> pproject = mesh[seg[i]];
+                if(auto uv = GetEdgeUseUV(ui, dist[i]))
+                  {
+                    // uv of the edge curve as start value, project for accuracy
+                    gi.u = (*uv)[0];
+                    gi.v = (*uv)[1];
+                    ProjectPointGI(pproject, gi);
+                    if(dom)
+                      {
+                        // points off the surface may project outside the face
+                        auto pmin = dom->face.PMin(), pmax = dom->face.PMax();
+                        double du = 0.01*(pmax[0]-pmin[0]), dv = 0.01*(pmax[1]-pmin[1]);
+                        if(gi.u < pmin[0]-du || gi.u > pmax[0]+du ||
+                           gi.v < pmin[1]-dv || gi.v > pmax[1]+dv)
+                          {
+                            gi.u = (*uv)[0];
+                            gi.v = (*uv)[1];
+                          }
+                      }
+                  }
+                else
+                  gi = Project(pproject);
+                bseg.GeomInfo(i).u = gi.u;
+                bseg.GeomInfo(i).v = gi.v;
+              }
+
+            bool do_swap = edgeuses[ui].reversed != reversed;
+            if(bseg.EPGeomInfo(1).dist < bseg.EPGeomInfo(0).dist)
+              do_swap = !do_swap;
+            if(do_swap)
+              {
+                swap(bseg[0], bseg[1]);
+                swap(bseg.EPGeomInfo(0).dist, bseg.EPGeomInfo(1).dist);
+                swap(bseg.GeomInfo(0).u, bseg.GeomInfo(1).u);
+                swap(bseg.GeomInfo(0).v, bseg.GeomInfo(1).v);
+              }
+            boundary.Append(bseg);
+          }
+      }
+
+    for(auto seg : mesh.LineSegments())
+      {
+        const auto & ed = mesh.GetEdgeDescriptor(seg.GetIndex());
+        auto edgenr = ed.EdgeNr() - 1;
+        if(edgenr >= 0 && edgenr < n_edges)
+          continue;
+        bool forward = ed.SurfNr(0) == nr+1;
+        bool backward = ed.SurfNr(1) == nr+1;
+        if(forward == backward)
+          continue;  // not adjacent to this face, or interior to it
+        if(backward)
+          {
+            swap(seg[0], seg[1]);
+            swap(seg.EPGeomInfo(0), seg.EPGeomInfo(1));
+          }
+        for(auto i : Range(2))
+          {
+            Point<3> p = mesh[seg[i]];
+            seg.GeomInfo(i) = Project(p);
+          }
+        boundary.Append(seg);
+      }
+    return boundary;
+  }
+
   bool GeometryFace :: IsConnectingCloseSurfaces() const
   {
     std::map<const GeometryShape*, bool> verts;
@@ -355,13 +805,16 @@ namespace netgen
     if(depth % 3 == 0)
       {
         double curvature = 0.;
-        curvature = max({curvature, GetCurvature(gi_mid),
-                         GetCurvature(gi0), GetCurvature(gi1),
-                         GetCurvature(gi2)});
+        // curvature is undefined at singular points, see RestrictHSingular
+        for(const auto & gi : { gi_mid, gi0, gi1, gi2 })
+          {
+            if(HasParametrization() && IsSingular(gi))
+              return;
+            curvature = max(curvature, GetCurvature(gi));
+          }
         if(curvature < 1e-3)
           return;
-        double kappa = curvature * mparam.curvaturesafety;
-        h = mparam.maxh * kappa < 1 ? mparam.maxh : 1./kappa;
+        h = ComputeH(curvature + 1e-10, mparam);
         if(h < 1e-4 * longest)
           return;
       }
@@ -395,9 +848,13 @@ namespace netgen
       }
     else
       {
+        // the parameter domain may be larger than the trimmed face
+        auto box = GetBoundingBox();
+        box.Increase(h);
         auto pmid = GetPoint(gi_mid);
-        for(const auto& p : {p0, p1, p2, pmid})
-          mesh.RestrictLocalH(p, h);
+        for(const auto& p : {pmid, p0, p1, p2})
+          if(box.IsIn(p))
+            mesh.RestrictLocalH(p, h, properties.layer);
       }
   }
 
@@ -1635,6 +2092,9 @@ namespace netgen
                 if (opposite[e].Size() != 2 || marked.count(e) || straight.count(e)) continue;
                 if (segedges.count (std::pair(get<1>(e), get<2>(e)))) continue;
                 PointGeomInfo g1 = el.GeomInfo()[i], g2 = el.GeomInfo()[j];
+                // no normal at an apex, the turn does not shrink towards it
+                if (gface->HasParametrization() && (gface->IsSingular (g1) || gface->IsSingular (g2)))
+                  { straight.insert(e); continue; }
                 gface->AlignGeomInfo (g1, g2);
                 PointGeomInfo gm = g1;
                 gm.u = 0.5 * (g1.u + g2.u);

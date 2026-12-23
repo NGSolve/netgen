@@ -37,15 +37,11 @@ namespace netgen
         const TopoDS_Face Shape() const { return face; }
 
         Point<3> GetCenter() const override;
-        virtual size_t GetNBoundaries() const override;
         virtual Array<Segment> GetBoundary(const Mesh& mesh) const override;
         virtual PointGeomInfo Project(Point<3>& p) const override;
         virtual bool ProjectPointGI(Point<3>& p, PointGeomInfo& gi) const override;
         virtual Point<3> GetPoint(const PointGeomInfo& gi) const override;
         virtual void AlignGeomInfo(PointGeomInfo& gi1, PointGeomInfo& gi2) const override;
-        virtual void CalcEdgePointGI(const GeometryEdge& edge,
-                double t,
-                EdgePointGeomInfo& egi) const override;
         virtual Box<3> GetBoundingBox() const override;
 
         virtual double GetCurvature(const PointGeomInfo& gi) const override;
