@@ -216,6 +216,87 @@ namespace netgen
       return true;
   }
 
+  Vec<3> GeometryEdge :: GetSecondDerivative(double t) const
+  {
+    constexpr double eps = 1e-5;
+    double t0 = max(0., t-eps), t1 = min(1., t+eps);
+    return (1./(t1-t0)) * (GetTangent(t1) - GetTangent(t0));
+  }
+
+  double GeometryEdge :: GetCurvature(double t) const
+  {
+    auto d1 = GetTangent(t);
+    double len = d1.Length();
+    // undefined where the parametrization has no speed
+    if(len <= 1e-6 * GetLength())
+      return 0;
+    return Cross(d1, GetSecondDerivative(t)).Length() / (len*len*len);
+  }
+
+  double GeometryEdge :: GetLength() const
+  {
+    // Gauss-Legendre integration of |x'(t)|
+    constexpr int nsections = 32;
+    constexpr double xi[] = { -0.861136311594053, -0.339981043584856,
+                              0.339981043584856, 0.861136311594053 };
+    constexpr double w[] = { 0.347854845137454, 0.652145154862546,
+                             0.652145154862546, 0.347854845137454 };
+    double length = 0;
+    for(auto i : Range(nsections))
+      for(auto j : Range(4))
+        {
+          double t = (i + 0.5*(1+xi[j])) / nsections;
+          length += 0.5 * w[j] / nsections * GetTangent(t).Length();
+        }
+    return length;
+  }
+
+  double GeometryEdge :: CalcStep(double t, double sag) const
+  {
+    // arc length step resolving the radius of curvature with factor sag
+    double kappa = GetCurvature(t);
+    double tanlen = GetTangent(t).Length();
+    if(kappa < 1e-12 || tanlen == 0)
+      return 1.0;
+    return min(1.0, sag / kappa / tanlen);
+  }
+
+  Box<3> GeometryEdge :: GetBoundingBox() const
+  {
+    Box<3> box(GetPoint(0), GetPoint(1));
+    constexpr int N = 32;
+    for(auto i : Range(1, N))
+      box.Add(GetPoint(double(i)/N));
+    return box;
+  }
+
+  void GeometryEdge :: ProjectPoint(Point<3>& p, EdgePointGeomInfo* gi) const
+  {
+    double t = 0, bestd = 1e99;
+    constexpr int N = 100;
+    for(int i = 0; i <= N; i++)
+      {
+        double ti = double(i)/N;
+        double d = Dist2(GetPoint(ti), p);
+        if(d < bestd) { bestd = d; t = ti; }
+      }
+    for(int it = 0; it < 20; it++)
+      {
+        Vec<3> r = GetPoint(t) - p;
+        Vec<3> d1 = GetTangent(t), d2 = GetSecondDerivative(t);
+        double f = r * d1;
+        double fp = d1 * d1 + r * d2;
+        if(fabs(fp) < 1e-30) break;
+        double tnew = min(1., max(0., t - f/fp));
+        if(fabs(tnew-t) < 1e-12) { t = tnew; break; }
+        t = tnew;
+      }
+    if(gi)
+      gi->dist = t;
+    p = GetPoint(t);
+  }
+
+
   bool GeometryFace :: IsConnectingCloseSurfaces() const
   {
     std::map<const GeometryShape*, bool> verts;

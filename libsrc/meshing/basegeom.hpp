@@ -98,15 +98,26 @@ namespace netgen
     virtual const GeometryVertex& GetEndVertex() const { return *end; }
     virtual GeometryVertex& GetStartVertex() { return *start; }
     virtual GeometryVertex& GetEndVertex() { return *end; }
-    virtual double GetLength() const = 0;
-    virtual Point<3> GetCenter() const = 0;
+
+    // the edge is parametrized by t in [0,1], only GetPoint and GetTangent
+    // are required, the other functions have generic default implementations
     virtual Point<3> GetPoint(double t) const = 0;
+    // derivative with respect to t
+    virtual Vec<3> GetTangent(double t) const = 0;
+    // second derivative with respect to t, default by finite differences
+    virtual Vec<3> GetSecondDerivative(double t) const;
+    virtual double GetCurvature(double t) const;
+    virtual double GetLength() const;
+    virtual Point<3> GetCenter() const { return GetPoint(0.5); }
+    // default by sampling
+    virtual Box<3> GetBoundingBox() const;
     // Calculate parameter step respecting edges sag value
-    virtual double CalcStep(double t, double sag) const = 0;
+    virtual double CalcStep(double t, double sag) const;
     virtual bool IsDegenerated(double tol = 1e-10) const {
       return GetLength() < tol;
     }
-    virtual void ProjectPoint(Point<3>& p, EdgePointGeomInfo* gi) const = 0;
+    // closest point on the edge, default by sampling and Newton's method
+    virtual void ProjectPoint(Point<3>& p, EdgePointGeomInfo* gi) const;
     // For closed edges, the closing vertex (parameter 0 or 1) takes the
     // value on the side of the other point
     virtual void AlignGeomInfo(EdgePointGeomInfo& gi1, EdgePointGeomInfo& gi2) const
@@ -166,7 +177,6 @@ namespace netgen
       newgi.dist = t;
       newp = GetPoint (t);
     }
-    virtual Vec<3> GetTangent(double t) const = 0;
     virtual bool IsMappedShape( const GeometryShape & other, const Transformation<3> & trafo, double tolerance ) const override;
     virtual void Divide(const MeshingParameters & mparam, const Mesh & mesh, Array<Point<3>> & points, Array<double> & params);
   };
@@ -400,6 +410,12 @@ namespace netgen
                               const EdgePointGeomInfo & egi,
                               int edgenr = -1) const
     {
+      if(edgenr > 0 && edgenr-1 < edges.Size())
+        {
+          auto t = edges[edgenr-1]->GetTangent(egi.dist);
+          t.Normalize();
+          return t;
+        }
       throw Exception("Base geometry get tangent called");
     }
 
