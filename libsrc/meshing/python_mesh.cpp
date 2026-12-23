@@ -131,7 +131,11 @@ DLL_HEADER void ExportNetgenMeshing(py::module_ &m)
     .def(py::self-py::self)
     .def(py::self+Vec<2>())
     .def(py::self-Vec<2>())
-    .def("__getitem__", [](Point<2>& self, int index) { return self[index]; })
+    .def("__getitem__", [](Point<2>& self, int index)
+    {
+      if(index < 0 || index >= 2) throw py::index_error();
+      return self[index];
+    })
     .def("__len__", [](Point<2>& /*unused*/) { return 2; })
     ;
 
@@ -148,7 +152,11 @@ DLL_HEADER void ExportNetgenMeshing(py::module_ &m)
     .def(py::self-py::self)
     .def(py::self+Vec<3>())
     .def(py::self-Vec<3>())
-    .def("__getitem__", [](Point<3>& self, int index) { return self[index]; })
+    .def("__getitem__", [](Point<3>& self, int index)
+    {
+      if(index < 0 || index >= 3) throw py::index_error();
+      return self[index];
+    })
     .def("__setitem__", [](Point<3>& self, int index, double value) { self[index] = value; })
     .def("__len__", [](Point<3>& /*unused*/) { return 3; })
     ;
@@ -185,7 +193,11 @@ DLL_HEADER void ExportNetgenMeshing(py::module_ &m)
     .def(double()*py::self)
     .def(py::self*double())
     .def("Norm", &Vec<2>::Length)
-    .def("__getitem__", [](Vec<2>& vec, int index) { return vec[index]; })
+    .def("__getitem__", [](Vec<2>& vec, int index)
+    {
+      if(index < 0 || index >= 2) throw py::index_error();
+      return vec[index];
+    })
     .def("__len__", [](Vec<2>& /*unused*/) { return 2; })
     ;
 
@@ -206,7 +218,11 @@ DLL_HEADER void ExportNetgenMeshing(py::module_ &m)
     .def(double()*py::self)
     .def(py::self*double())
     .def("Norm", &Vec<3>::Length)
-    .def("__getitem__", [](Vec<3>& vec, int index) { return vec[index]; })
+    .def("__getitem__", [](Vec<3>& vec, int index)
+    {
+      if(index < 0 || index >= 3) throw py::index_error();
+      return vec[index];
+    })
     .def("__len__", [](Vec<3>& /*unused*/) { return 3; })
     ;
 
