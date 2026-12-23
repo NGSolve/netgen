@@ -94,6 +94,7 @@ namespace ngcore
 
   void GetStatus(std::string & s, double & percentage)
   {
+    std::lock_guard<std::mutex> lock(status_mutex);
     if(threadpercent_stack.Size() > 0)
       percentage = threadpercent_stack.Last();
     else
