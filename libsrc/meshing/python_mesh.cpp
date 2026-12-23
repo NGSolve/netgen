@@ -1048,6 +1048,28 @@ DLL_HEADER void ExportNetgenMeshing(py::module_ &m)
   py::class_<NetgenGeometry, NetgenGeometryTrampoline>(m, "NetgenGeometry", py::dynamic_attr())
     .def(py::init<> ())
     .def("RestrictH", &NetgenGeometry::RestrictH)
+    .def("_visualizationData", [] (NetgenGeometry & self, double deflection, double angle)
+         {
+           GeometryVisualizationData vis;
+           {
+             py::gil_scoped_release release;
+             vis = self.GetVisualizationData(deflection, angle);
+           }
+           py::dict res;
+           res["vertices"] = MoveToNumpy(vis.vertices);
+           res["edges"] = MoveToNumpy(vis.edges);
+           res["edge_indices"] = MoveToNumpy(vis.edge_indices);
+           res["edge_colors"] = MoveToNumpy(vis.edge_colors);
+           res["indices"] = MoveToNumpy(vis.indices);
+           res["normals"] = MoveToNumpy(vis.normals);
+           res["face_colors"] = MoveToNumpy(vis.face_colors);
+           res["vertex_points"] = MoveToNumpy(vis.vertex_points);
+           res["vertex_colors"] = MoveToNumpy(vis.vertex_colors);
+           res["min"] = MoveToNumpy(vis.min);
+           res["max"] = MoveToNumpy(vis.max);
+           return res;
+         }, py::arg("deflection")=0.01, py::arg("angle")=0.5,
+         "triangulation of faces and polylines of edges for drawing")
              ;
   
   RegisterPyArchiveCaster<Mesh>();

@@ -312,6 +312,19 @@ namespace netgen
     Array<GeometryEdge*> free_edges; // edges with no adjacent face
   };
 
+  // triangulation of faces and polylines of edges for drawing
+  struct GeometryVisualizationData
+  {
+    std::vector<float> vertices;        // 3 points per triangle
+    std::vector<float> normals;         // per triangle point
+    std::vector<uint32_t> indices;      // face number per triangle
+    std::vector<float> edges;           // 2 points per segment
+    std::vector<uint32_t> edge_indices; // edge number per segment
+    std::vector<float> face_colors, edge_colors;
+    std::vector<float> vertex_points, vertex_colors;
+    std::vector<float> min, max;        // bounding box
+  };
+
   class DLL_HEADER NetgenGeometry
   {
     unique_ptr<Refinement> ref;
@@ -487,6 +500,9 @@ namespace netgen
         }
       throw Exception("Base geometry get tangent called");
     }
+
+    // deflection is relative to the bounding box, angle in radians
+    virtual GeometryVisualizationData GetVisualizationData (double deflection, double angle) const;
 
     virtual void Save (const filesystem::path & filename) const;
     virtual void SaveToMeshFile (ostream & /* ost */) const { ; }

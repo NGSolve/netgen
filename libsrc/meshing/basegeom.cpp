@@ -2736,6 +2736,108 @@ namespace netgen
     return 0;
   }
 
+  GeometryVisualizationData NetgenGeometry :: GetVisualizationData (double deflection, double angle) const
+  {
+    GeometryVisualizationData vis;
+    double diam = bounding_box.Diam();
+    for(auto i : Range(3))
+      {
+        vis.min.push_back(bounding_box.PMin()[i]);
+        vis.max.push_back(bounding_box.PMax()[i]);
+      }
+    auto add_color = [] (std::vector<float> & cols, const ShapeProperties & props, Vec<4> def)
+      {
+        auto c = props.col ? *props.col : def;
+        for(auto i : Range(4))
+          cols.push_back(c[i]);
+      };
+    auto add_point = [] (std::vector<float> & pts, const Point<3> & p)
+      {
+        for(auto i : Range(3))
+          pts.push_back(p[i]);
+      };
+
+    for(auto & v : vertices)
+      {
+        add_point(vis.vertex_points, v->GetPoint());
+        add_color(vis.vertex_colors, v->properties, {0.3, 0.3, 0.3, 1.});
+      }
+
+    // edges: steps resolving deflection and angle
+    for(auto & e : edges)
+      {
+        add_color(vis.edge_colors, e->properties, {0., 0., 0., 1.});
+        if(e->IsDegenerated())
+          continue;
+        double t = 0;
+        auto p0 = e->GetPoint(0);
+        while(t < 1)
+          {
+            double ds = 1e99;
+            double kappa = e->GetCurvature(t);
+            if(kappa > 1e-12)
+              ds = min(angle/kappa, 2*sqrt(2*deflection*diam/kappa));
+            double tanlen = e->GetTangent(t).Length();
+            double dt = tanlen > 0 ? ds/tanlen : 1;
+            t = min(1., t + std::clamp(dt, 1e-3, 1.));
+            auto p1 = e->GetPoint(t);
+            add_point(vis.edges, p0);
+            add_point(vis.edges, p1);
+            vis.edge_indices.push_back(e->nr);
+            p0 = p1;
+          }
+      }
+
+    for(auto & f : faces)
+      add_color(vis.face_colors, f->properties, {0.7, 0.7, 0.7, 1.});
+
+    // faces: coarse surface mesh adapted to the curvature
+    if(faces.Size())
+      {
+        auto self = shared_ptr<NetgenGeometry>(const_cast<NetgenGeometry*>(this), [] (NetgenGeometry *) { });
+        auto mesh = make_shared<Mesh>();
+        mesh->SetGeometry(self);
+        MeshingParameters mp;
+        mp.maxh = 0.2 * diam;
+        mp.curvaturesafety = max(4., 4./angle);
+        mp.perfstepsend = MESHCONST_OPTSURFACE;
+        auto save_importance = printmessage_importance;
+        printmessage_importance = 0;
+        try
+          {
+            self->GenerateMesh(mesh, mp);
+          }
+        catch(Exception & e)
+          {
+            printmessage_importance = save_importance;
+            PrintWarning("visualization mesh failed: ", e.what());
+          }
+        printmessage_importance = save_importance;
+
+        for(const auto & el : mesh->SurfaceElements())
+          {
+            if(el.GetNP() != 3 || !el.GetIndex().IsValid())
+              continue;
+            int facenr = el.GetIndex().Nr0();
+            if(facenr < 0 || facenr >= faces.Size())
+              continue;
+            vis.indices.push_back(facenr);
+            for(auto j : Range(3))
+              {
+                Point<3> p = (*mesh)[el[j]];
+                add_point(vis.vertices, p);
+                PointGeomInfo gi = el.GeomInfo()[j];
+                Vec<3> n;
+                try { n = faces[facenr]->GetNormal(p, &gi); }
+                catch(Exception &) { n = Vec<3>(0, 0, 0); }
+                for(auto k : Range(3))
+                  vis.normals.push_back(n[k]);
+              }
+          }
+      }
+    return vis;
+  }
+
   void NetgenGeometry :: Save (const filesystem::path & filename) const
   {
     throw NgException("Cannot save geometry - no geometry available");

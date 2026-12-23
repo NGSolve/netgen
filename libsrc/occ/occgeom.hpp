@@ -333,6 +333,7 @@ namespace netgen
 
     void CalcBoundingBox ();
     void BuildVisualizationMesh (double deflection = 0.01, double angle = 0.5);
+    GeometryVisualizationData GetVisualizationData (double deflection, double angle) const override;
     
     void RecursiveTopologyTree (const TopoDS_Shape & sh,
                                 stringstream & str,
