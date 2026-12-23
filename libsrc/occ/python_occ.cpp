@@ -363,9 +363,6 @@ DLL_HEADER void ExportNgOCC(py::module_ &m)
                    cout << "cannot visualize face " << i << endl;
                    continue;
                  }
-               indices.reserve(indices.size() + triangulation->NbTriangles());
-               vertices.reserve(vertices.size() + triangulation->NbTriangles()*3*3);
-               normals.reserve(normals.size() + triangulation->NbTriangles()*3*3);
                for (int j = 1; j < triangulation->NbTriangles()+1; j++)
                  {
                    auto triangle = triangulation->Triangle(j);
