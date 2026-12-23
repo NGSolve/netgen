@@ -257,15 +257,15 @@ namespace netgen
     auto p2 = GetPoint(gi2);
     auto longest = (p0-p1).Length();
     int cutedge = 2;
-    if(auto len = (p0-p2).Length(); len > longest)
-      {
-        longest = len;
-        cutedge = 1;
-      }
     if(auto len = (p1-p2).Length(); len > longest)
       {
         longest = len;
         cutedge = 0;
+      }
+    if(auto len = (p0-p2).Length(); len > longest)
+      {
+        longest = len;
+        cutedge = 1;
       }
     PointGeomInfo gi_mid;
     gi_mid.u = (gi0.u + gi1.u + gi2.u)/3;
