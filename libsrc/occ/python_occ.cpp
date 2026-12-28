@@ -140,23 +140,33 @@ DLL_HEADER void ExportNgOCC(py::module_ &m)
                            })
     ;
 
+  static const string seamless_description = R"raw_string(
+
+seamless: bool = False
+  Take the seam edges of periodic faces (cylinders, spheres, ...) out of the
+  geometry and join edges split only by a seam. A seam stays if a name, maxh,
+  hpref, partition or identification is set on it. Changes the edge numbers.
+)raw_string";
+
   py::class_<OCCGeometry, NetgenGeometry>(m, "OCCGeometry", R"raw_string(Use LoadOCCGeometry to load the geometry from a *.step file.)raw_string")
     /*
     .def(InitShared<OCCGeometry, const TopoDS_Shape&>(), py::arg("shape"),
          "Create Netgen OCCGeometry from existing TopoDS_Shape")
     */
-    .def(py::new_([] (const TopoDS_Shape& shape, int occdim, bool copy)
+    .def(py::new_([] (const TopoDS_Shape& shape, int occdim, bool copy, bool seamless)
                   {
                     auto geo = make_shared<OCCGeometry> (shape, occdim, copy);
+                    if(seamless)
+                      geo->BlendSeams();
                     // ng_geometry = geo;
                     
                     // geo->BuildFMap();
                     // geo->CalcBoundingBox();
                     return geo;
-                  }), py::arg("shape"), py::arg("dim")=3, py::arg("copy")=false,
-         "Create Netgen OCCGeometry from existing TopoDS_Shape")
+                  }), py::arg("shape"), py::arg("dim")=3, py::arg("copy")=false, py::arg("seamless")=false,
+         ("Create Netgen OCCGeometry from existing TopoDS_Shape" + seamless_description).c_str())
     
-    .def(py::new_([] (const std::vector<TopoDS_Shape> shapes)
+    .def(py::new_([] (const std::vector<TopoDS_Shape> shapes, bool seamless)
                   {
                     BOPAlgo_Builder builder;
                     for (auto & s : shapes)
@@ -165,14 +175,16 @@ DLL_HEADER void ExportNgOCC(py::module_ &m)
                     for(auto& s : shapes)
                       PropagateProperties(builder, s);
                     auto geo = make_shared<OCCGeometry> (builder.Shape());
+                    if(seamless)
+                      geo->BlendSeams();
                     ng_geometry = geo;
                     // geo->BuildFMap();
                     // geo->CalcBoundingBox();
                     return geo;
-                  }), py::arg("shape"),
-         "Create Netgen OCCGeometry from existing TopoDS_Shape")
+                  }), py::arg("shape"), py::arg("seamless")=false,
+         ("Create Netgen OCCGeometry from existing TopoDS_Shape" + seamless_description).c_str())
     
-    .def(py::new_([] (const string& filename, int dim)
+    .def(py::new_([] (const string& filename, int dim, bool seamless)
                   {
                     shared_ptr<OCCGeometry> geo;
                     if(EndsWith(filename, ".step") || EndsWith(filename, ".stp"))
@@ -185,10 +197,12 @@ DLL_HEADER void ExportNgOCC(py::module_ &m)
                       throw Exception("Cannot load file " + filename + "\nValid formats are: step, stp, brep, iges");
                     if(dim<3)
                       geo->SetDimension(dim);
+                    if(seamless)
+                      geo->BlendSeams();
                     ng_geometry = geo;
                     return geo;
-                  }), py::arg("filename"), py::arg("dim")=3,
-        "Load OCC geometry from step, brep or iges file",
+                  }), py::arg("filename"), py::arg("dim")=3, py::arg("seamless")=false,
+        ("Load OCC geometry from step, brep or iges file" + seamless_description).c_str(),
         py::call_guard<py::gil_scoped_release>())
     .def(NGSPickle<OCCGeometry>())
     .def("Glue", &OCCGeometry::GlueGeometry)

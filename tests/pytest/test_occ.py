@@ -96,3 +96,37 @@ def test_separate_layers_independent_meshsize():
         assert count(occ.Compound([big, thin], separate_layers=True)) == [nbig, nthin]
         big, thin = boxes(dist)
         assert count(occ.Compound([thin, big], separate_layers=True)) == [nbig, nthin]
+
+def test_seamless(tmp_path):
+    occ = pytest.importorskip("netgen.occ")
+    from netgen.meshing import Mesh
+    def lengths(mesh, elements):
+        P = mesh.Points()
+        return [math.dist(P[a].p, P[b].p) for el in elements
+                for a, b in zip(el.vertices, el.vertices[1:] + el.vertices[:1])]
+
+    # the cut ends 0.004 beside the seam
+    cylinder = occ.Cylinder((0,0,0), occ.Z, r=1, h=2)
+    cut = cylinder - occ.Box((0.5,-0.004,0.5), (2,1,1))
+    mesh = occ.OCCGeometry(cut, seamless=True).GenerateMesh(maxh=0.5)
+    assert min(lengths(mesh, mesh.Elements1D())) > 0.1
+    # the edge numbers fit to the loaded geometry
+    mesh.Save(str(tmp_path/"cut.vol"))
+    loaded = Mesh()
+    loaded.Load(str(tmp_path/"cut.vol"))
+    for m in (mesh, loaded):
+        m.Refine()
+        assert max(lengths(m, m.Elements2D())) < 0.5   # none across the cylinder
+    for p, q in zip(mesh.Points(), loaded.Points()):
+        assert math.dist(p.p, q.p) < 1e-6
+
+    mesh = occ.OCCGeometry(occ.Sphere((0,0,0), 1), seamless=True).GenerateMesh(maxh=0.5)
+    assert len(mesh.Elements1D()) == 0 and len(mesh.Elements3D()) > 0
+
+    # the seam stays where a name is set and where the tip of a cone needs it
+    for edge in cylinder.edges:
+        edge.name = "edge"
+    cone = occ.Cone(occ.Axes((0,0,0), occ.Z, occ.X), 1, 0, 2, 2*math.pi)
+    for shape in (cylinder, cone):
+        count = [len(occ.OCCGeometry(shape, seamless=s).GenerateMesh(maxh=0.5).Elements1D()) for s in (False, True)]
+        assert count[0] == count[1]
