@@ -325,6 +325,85 @@ namespace netgen
     }
   }
 
+  JoinedEdge :: JoinedEdge(FlatArray<Piece> apieces, GeometryVertex & start_, GeometryVertex & end_)
+    : GeometryEdge(start_, end_), pieces(apieces)
+  {
+    params.Append(0);
+    for(auto & piece : pieces)
+      {
+        length += piece.edge->GetLength();
+        params.Append(length);
+      }
+    for(auto & t : params)
+      t /= length;
+    params.Last() = 1;
+    primary = this;
+    domin = pieces[0].edge->domin;
+    domout = pieces[0].edge->domout;
+  }
+
+  std::pair<int, double> JoinedEdge :: Locate(double t) const
+  {
+    int k = 0;
+    while(k+1 < pieces.Size() && t > params[k+1])
+      k++;
+    double s = (t-params[k]) / (params[k+1]-params[k]);
+    return { k, pieces[k].reversed ? 1-s : s };
+  }
+
+  Point<3> JoinedEdge :: GetPoint(double t) const
+  {
+    auto [k, s] = Locate(t);
+    return pieces[k].edge->GetPoint(s);
+  }
+
+  Vec<3> JoinedEdge :: GetTangent(double t) const
+  {
+    auto [k, s] = Locate(t);
+    double ds = (pieces[k].reversed ? -1 : 1) / (params[k+1]-params[k]);
+    return ds * pieces[k].edge->GetTangent(s);
+  }
+
+  double JoinedEdge :: GetCurvature(double t) const
+  {
+    auto [k, s] = Locate(t);
+    return pieces[k].edge->GetCurvature(s);
+  }
+
+  Box<3> JoinedEdge :: GetBoundingBox() const
+  {
+    Box<3> box(Box<3>::EMPTY_BOX);
+    for(auto & piece : pieces)
+      {
+        auto b = piece.edge->GetBoundingBox();
+        box.Add(b.PMin());
+        box.Add(b.PMax());
+      }
+    return box;
+  }
+
+  void JoinedEdge :: ProjectPoint(Point<3> & p, EdgePointGeomInfo * gi) const
+  {
+    double mindist = 1e99, t = 0;
+    Point<3> pmin = p;
+    for(auto k : Range(pieces))
+      {
+        Point<3> q = p;
+        EdgePointGeomInfo gik;
+        pieces[k].edge->ProjectPoint(q, &gik);
+        if(double d = Dist(p, q); d < mindist)
+          {
+            mindist = d;
+            pmin = q;
+            double s = pieces[k].reversed ? 1-gik.dist : gik.dist;
+            t = params[k] + s * (params[k+1]-params[k]);
+          }
+      }
+    p = pmin;
+    if(gi)
+      gi->dist = t;
+  }
+
   GeometryFace::ParameterDomain GeometryFace :: GetParameterDomain() const
   {
     throw Exception("GetParameterDomain not implemented for " + Demangle(typeid(*this).name()));
@@ -390,6 +469,8 @@ namespace netgen
 
   Array<GeometryFace::SingularPoint> GeometryFace :: GetSingularPoints() const
   {
+    if(singular_points.Size())
+      return Array<SingularPoint>(singular_points);
     Array<SingularPoint> points;
     constexpr int N = 8;
     for(auto i : Range(edgeuses))
@@ -400,7 +481,7 @@ namespace netgen
         SingularPoint sp;
         sp.p = edge.GetStartVertex().GetPoint();
         for(auto j : Range(N))
-          if(auto uv = GetEdgeUseUV(i, (j+0.5)/N))
+          if(auto uv = GetUV(i, (j+0.5)/N))
             sp.uv.Append(*uv);
         points.Append(std::move(sp));
       }
@@ -636,7 +717,7 @@ namespace netgen
 
   Array<Segment> GeometryFace :: GetBoundary(const Mesh& mesh) const
   {
-    if(edgeuses.Size() == 0)
+    if(edgeuses.Size() == 0 && !seamless)
       throw Exception("GetBoundary not implemented for " + Demangle(typeid(*this).name()));
     auto & geom = *mesh.GetGeometry();
     auto n_edges = geom.GetNEdges();
@@ -683,7 +764,7 @@ namespace netgen
               {
                 PointGeomInfo gi;
                 Point<3> pproject = mesh[seg[i]];
-                if(auto uv = GetEdgeUseUV(ui, dist[i]))
+                if(auto uv = GetUV(ui, dist[i]))
                   {
                     // uv of the edge curve as start value, project for accuracy
                     gi.u = (*uv)[0];
@@ -749,6 +830,8 @@ namespace netgen
 
   bool GeometryFace :: IsConnectingCloseSurfaces() const
   {
+    if(edges.Size() == 0)
+      return false;
     std::map<const GeometryShape*, bool> verts;
     for(const auto& edge : edges)
       {
@@ -884,6 +967,10 @@ namespace netgen
       edges.SetSize0();
       faces.SetSize0();
       solids.SetSize0();
+      blended_edges.SetSize0();
+      blended_vertices.SetSize0();
+      kernel_edges.SetSize0();
+      kernel_vertices.SetSize0();
   }
 
   void NetgenGeometry :: Identify(GeometryShape & me, GeometryShape & you, string name,
@@ -1054,6 +1141,8 @@ namespace netgen
       find_primary(vertices);
       find_primary(edges);
       find_primary(faces);
+      if(seamless)
+        BlendSeams();
   }
 
   void NetgenGeometry :: Analyse(Mesh& mesh,
@@ -1596,13 +1685,39 @@ namespace netgen
       Box<2> extended;
       Point<2> psp1;
       Mat<2,2> Amat, Amatinv;
+      Point<2> pmin;
+      double period[2] = { 0, 0 };  // of seamless faces
+
+      // the copy closest to the base point
+      Point<2> NearBase(Point<2> uv) const
+      {
+        for(int i : Range(2))
+          if(period[i])
+            uv[i] -= period[i] * round((uv[i]-psp1[i]) / period[i]);
+        return uv;
+      }
+
+      bool IsOutside(const Point<2> & uv) const
+      {
+        for(int i : Range(2))
+          if(!period[i] && (uv[i] < extended.PMin()[i] || uv[i] > extended.PMax()[i]))
+            return true;
+        return false;
+      }
 
     public:
       Meshing2ParameterSpace(const NetgenGeometry & geo, const GeometryFace & aface,
                              const MeshingParameters & mparam, const Box<3> & bbox)
         : Meshing2(geo, mparam, bbox), face(aface)
       {
-        auto box = face.GetParameterDomain().face;
+        auto dom = face.GetParameterDomain();
+        auto box = dom.face;
+        pmin = box.PMin();
+        if(face.seamless)
+          {
+            period[0] = dom.uperiod;
+            period[1] = dom.vperiod;
+          }
         auto d = 0.01 * (box.PMax() - box.PMin());
         extended = Box<2>(box.PMin() - d, box.PMax() + d);
       }
@@ -1611,10 +1726,11 @@ namespace netgen
       void DefineTransformation(const Point<3> & p1, const Point<3> & p2,
                                 const PointGeomInfo * gi1, const PointGeomInfo * gi2) override
       {
-        Point<2> uv1(gi1->u, gi1->v), uv2(gi2->u, gi2->v);
-        if(!extended.IsIn(uv1) || !extended.IsIn(uv2))
-          throw ParameterSpaceException();
+        Point<2> uv1(gi1->u, gi1->v);
         psp1 = uv1;
+        Point<2> uv2 = NearBase({ gi2->u, gi2->v });
+        if(IsOutside(uv1) || IsOutside(uv2))
+          throw ParameterSpaceException();
 
         // oriented normal: the face is on the left of the front
         auto n = face.GetNormal(p1, gi1);
@@ -1676,15 +1792,29 @@ namespace netgen
                             Point<2> & plainpoint, double h, int & zone) override
       {
         auto & pgi = gi.GetPGI(1);
-        Point<2> uv(pgi.u, pgi.v);
+        Point<2> uv = NearBase({ pgi.u, pgi.v });
         plainpoint = Point<2>(1/h * (Amatinv * (uv-psp1)));
+        // the other side of the face can be left as well as right
         zone = 0;
+        for(int i : Range(2))
+          if(period[i] && fabs(uv[i]-psp1[i]) > 0.4 * period[i])
+            zone = -1;
+      }
+
+      // lines reaching to the far side could be drawn across the whole chart
+      int IsLineVertexOnChart(const Point<3> & p1, const Point<3> & p2,
+                              int endpoint, const PointGeomInfo & gi) override
+      {
+        return 0;
       }
 
       int TransformFromPlain(const Point<2> & plainpoint, Point<3> & locpoint,
                              PointGeomInfo & gi, double h) override
       {
         Point<2> uv = Point<2>(h * (Amat * Vec<2>(plainpoint)) + Vec<2>(psp1));
+        for(int i : Range(2))
+          if(period[i])
+            uv[i] -= period[i] * floor((uv[i]-pmin[i]) / period[i]);
         gi.u = uv[0];
         gi.v = uv[1];
         gi.trignum = face.nr+1;
@@ -1721,7 +1851,30 @@ namespace netgen
         };
 
       glob2loc = 0;
-      if(parameterspace)
+      if(segments.Size() == 0 && face.seamless)
+        {
+          // closed surface: start with a segment in both directions
+          PointGeomInfo gi[2];
+          auto mid = face.GetParameterDomain().face.Center();
+          gi[0].trignum = gi[1].trignum = k+1;
+          gi[0].u = mid[0];
+          gi[0].v = mid[1];
+          Point<3> p0;
+          Vec<3> du, dv;
+          face.Evaluate(gi[0].u, gi[0].v, p0, du, dv);
+          double h = min3(mesh.GetH(p0, face.properties.layer), mparam.maxh, face.properties.maxh);
+          Point<3> p1 = p0 + h * dv.Normalize();
+          gi[1] = face.Project(p1);
+          Front2PointIndex pi[2];
+          for(int i : Range(2))
+            {
+              auto p = i ? p1 : p0;
+              pi[i] = meshing->AddPoint(p, mesh.AddPoint(p, face.properties.layer, SURFACEPOINT));
+            }
+          meshing->AddBoundaryElement(pi[0], pi[1], gi[0], gi[1]);
+          meshing->AddBoundaryElement(pi[1], pi[0], gi[1], gi[0]);
+        }
+      else if(parameterspace)
         {
           // points are identified by global number and (u,v), a seam vertex
           // has different (u,v) on both sides
@@ -1736,6 +1889,15 @@ namespace netgen
             }
           BoxTree<2> uv_tree(uv_box);
           uv_tree.SetTolerance(0.9 * tol);
+          Array<Vec<2>> shifts { Vec<2>(0, 0) };
+          if(face.seamless)
+            {
+              auto dom = face.GetParameterDomain();
+              for(int i : { -1, 0, 1 })
+                for(int j : { -1, 0, 1 })
+                  if((i && dom.uperiod) || (j && dom.vperiod))
+                    shifts.Append(Vec<2>(i*dom.uperiod, j*dom.vperiod));
+            }
 
           Array<int> found_points;
           for(auto & seg : segments)
@@ -1745,14 +1907,17 @@ namespace netgen
               for(int j = 0; j < 2; j++)
                 {
                   Point<2> uv = { gi[j].u, gi[j].v };
-                  uv_tree.GetIntersecting(uv, uv, found_points);
                   bool found = false;
-                  for(auto & fp : found_points)
-                    if(meshing->GetGlobalIndex(Front2PointIndex::FromNr1(fp)) == seg[j])
-                      {
-                        locpnum[j] = Front2PointIndex::FromNr1(fp);
-                        found = true;
-                      }
+                  for(auto & shift : shifts)
+                    {
+                      uv_tree.GetIntersecting(uv+shift, uv+shift, found_points);
+                      for(auto & fp : found_points)
+                        if(meshing->GetGlobalIndex(Front2PointIndex::FromNr1(fp)) == seg[j])
+                          {
+                            locpnum[j] = Front2PointIndex::FromNr1(fp);
+                            found = true;
+                          }
+                    }
                   if(!found)
                     {
                       locpnum[j] = meshing->AddPoint(mesh[seg[j]], seg[j]);
@@ -1865,7 +2030,9 @@ namespace netgen
     if(face.properties.quad_dominated)
       mparam.quad = *face.properties.quad_dominated;
 
-    if(face.HasParametrization() &&
+    // poles are inside of seamless faces
+    bool have_pole = face.seamless && face.GetSingularPoints().Size();
+    if(face.HasParametrization() && !have_pole &&
        !MeshFaceOnChart(*this, mesh, bounding_box, mparam, k, glob2loc, true))
       return false;
     return MeshFaceOnChart(*this, mesh, bounding_box, mparam, k, glob2loc, false);

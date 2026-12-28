@@ -180,13 +180,18 @@ namespace netgen
               {
                 newel[onp+j] = between.Get(i2);
                 // interpolate GeomInfo for the midpoint
+                PointGeomInfo gi1 = el.GeomInfoPi(betw[j][0]+1);
+                PointGeomInfo gi2 = el.GeomInfoPi(betw[j][1]+1);
+                auto surfnr = mesh.GetFaceDescriptor(el.GetIndex()).SurfNr();
+                bool have_face = surfnr > 0 && surfnr <= geo.GetNFaces();
+                if (have_face)
+                  geo.GetFace(surfnr-1).AlignGeomInfo (gi1, gi2);
                 PointGeomInfo gi;
-                gi.trignum = el.GeomInfoPi(betw[j][0]+1).trignum;
-                gi.u = 0.5 * (el.GeomInfoPi(betw[j][0]+1).u + el.GeomInfoPi(betw[j][1]+1).u);
-                gi.v = 0.5 * (el.GeomInfoPi(betw[j][0]+1).v + el.GeomInfoPi(betw[j][1]+1).v);
+                gi.trignum = gi1.trignum;
+                gi.u = 0.5 * (gi1.u + gi2.u);
+                gi.v = 0.5 * (gi1.v + gi2.v);
                 // the point may be set by a segment, on the edge curve
-                if (auto surfnr = mesh.GetFaceDescriptor(el.GetIndex()).SurfNr();
-                    surfnr > 0 && surfnr <= geo.GetNFaces())
+                if (have_face)
                   geo.GetFace(surfnr-1).UpdateGeomInfo (mesh.Point(newel[onp+j]), gi);
                 newel.GeomInfoPi(onp+j+1) = gi;
               }

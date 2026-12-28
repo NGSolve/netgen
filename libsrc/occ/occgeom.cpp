@@ -285,12 +285,12 @@ namespace netgen
 
   const GeometryVertex & OCCGeometry :: GetVertex(const TopoDS_Shape & shape) const
   {
-      return *vertices[vmap.FindIndex(shape)-1];
+      return GetKernelVertex(vmap.FindIndex(shape)-1);
   }
 
   const GeometryEdge & OCCGeometry :: GetEdge(const TopoDS_Shape & shape) const
   {
-      return *edges[emap.FindIndex(shape)-1];
+      return GetKernelEdge(emap.FindIndex(shape)-1);
   }
 
   const GeometryFace & OCCGeometry :: GetFace(const TopoDS_Shape & shape) const
@@ -1570,7 +1570,8 @@ namespace netgen
     Array<const GeometryVertex*> verts;
     const auto& occface = dynamic_cast<const OCCFace&>(face);
     for(auto& vert : GetVertices(occface.Shape()))
-      verts.Append(&GetVertex(vert));
+      if(auto & v = GetVertex(vert); v.nr >= 0)
+        verts.Append(&v);
     return verts;
   }
 
@@ -2224,9 +2225,10 @@ namespace netgen
 
   void OCCGeometry :: DoArchive(Archive& ar)
   {
-    constexpr int current_format_version = 1;
+    constexpr int current_format_version = 2;
 
-    int format_version = current_format_version;
+    // other geometries stay readable for older versions
+    int format_version = seamless ? 2 : 1;
     auto netgen_version = GetLibraryVersion("netgen");
     ar & netgen_version & format_version;
 
@@ -2343,6 +2345,10 @@ namespace netgen
         else if(ar.Input())
           assembly_tree = nullptr;
       }
+
+    // format_version >= 2: the seams are blended out
+    if(ar.Input())
+      seamless = format_version >= 2;
 
     if(ar.Input())
       {

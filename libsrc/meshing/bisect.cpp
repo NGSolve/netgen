@@ -3514,6 +3514,8 @@ namespace netgen
                   if (cutedges.Used (edge))
                     {
                       newp = cutedges.Get(edge);
+                      if (si > 0 && si <= geo.GetNFaces())
+                        geo.GetFace(si-1).AlignGeomInfo (gi1, gi2);
                       npgi.u = 0.5*(gi1.u + gi2.u);
                       npgi.v = 0.5*(gi1.v + gi2.v);
                       geo.ProjectPointGI (si, mesh[newp], npgi);

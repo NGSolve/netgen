@@ -13,7 +13,7 @@ target_sources(nglib PRIVATE
         python_mesh.cpp surfacegeom.cpp
         debugging.cpp fieldlines.cpp visual_interface.cpp
         boundarylayer2d.cpp boundarylayer_interpolate.cpp
-        extend_curving.cpp
+        extend_curving.cpp seams.cpp
 )
 
 target_link_libraries( nglib PRIVATE $<BUILD_INTERFACE:netgen_metis> $<BUILD_INTERFACE:netgen_python> )

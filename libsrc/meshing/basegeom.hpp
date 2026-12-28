@@ -62,7 +62,7 @@ namespace netgen
   class DLL_HEADER GeometryShape
   {
   public:
-    int nr = -1;
+    int nr = -1;  // stays -1 if blended out with a seam
     int layer = 1;
     ShapeProperties properties;
     Array<ShapeIdentification> identifications;
@@ -180,6 +180,34 @@ namespace netgen
     }
     virtual bool IsMappedShape( const GeometryShape & other, const Transformation<3> & trafo, double tolerance ) const override;
     virtual void Divide(const MeshingParameters & mparam, const Mesh & mesh, Array<Point<3>> & points, Array<double> & params);
+    // piece of a joined edge at t and its own parameter
+    virtual std::pair<int, double> Locate(double t) const { return { 0, t }; }
+  };
+
+  // edges split only by a seam as one, parametrized by the share of the length
+  class DLL_HEADER JoinedEdge : public GeometryEdge
+  {
+  public:
+    struct Piece
+    {
+      const GeometryEdge * edge;
+      bool reversed;
+    };
+
+    JoinedEdge(FlatArray<Piece> apieces, GeometryVertex & start_, GeometryVertex & end_);
+
+    std::pair<int, double> Locate(double t) const override;
+    Point<3> GetPoint(double t) const override;
+    Vec<3> GetTangent(double t) const override;
+    double GetCurvature(double t) const override;
+    double GetLength() const override { return length; }
+    Box<3> GetBoundingBox() const override;
+    void ProjectPoint(Point<3>& p, EdgePointGeomInfo* gi) const override;
+
+  private:
+    Array<Piece> pieces;
+    Array<double> params;
+    double length = 0;
   };
 
   class DLL_HEADER GeometryFace : public GeometryShape
@@ -192,6 +220,9 @@ namespace netgen
     {
       GeometryEdge * edge;
       bool reversed;
+      // position in the CAD kernel's face for each piece of the edge, empty
+      // if it is the one here
+      Array<int> kernel_uses = Array<int>();
     };
 
     struct ParameterDomain
@@ -215,6 +246,10 @@ namespace netgen
     int domin=-1, domout=-1;
     // face normal is -(du x dv) of the parametrization
     bool reversed = false;
+    // the seams are blended out, meshed across the period
+    bool seamless = false;
+    // set if degenerated edges are blended out with the seams
+    Array<SingularPoint> singular_points;
 
     virtual Point<3> GetCenter() const = 0;
     // signed area, negative if the boundary runs the wrong way. Limits the
@@ -233,8 +268,18 @@ namespace netgen
     virtual bool Evaluate(double u, double v, Point<3> & p, Vec<3> & du, Vec<3> & dv) const;
     // second derivatives, default by finite differences
     virtual bool EvaluateSecond(double u, double v, Vec<3> & duu, Vec<3> & duv, Vec<3> & dvv) const;
-    // (u,v) of edgeuses[i] at edge parameter t, nullopt if not available
+    // (u,v) of the i-th edge use of the CAD kernel's face at the parameter t of
+    // its edge, nullopt if not available
     virtual optional<Point<2>> GetEdgeUseUV(int i, double t) const { return nullopt; }
+    // the same for edgeuses[i]
+    optional<Point<2>> GetUV(int i, double t) const
+    {
+      auto & use = edgeuses[i];
+      if(use.kernel_uses.Size() == 0)
+        return GetEdgeUseUV(i, t);
+      auto [k, s] = use.edge->Locate(t);
+      return GetEdgeUseUV(use.kernel_uses[k], s);
+    }
     // coarse triangles of the parameter domain to sample the curvature on,
     // default is a grid of the domain's box
     virtual Array<std::array<Point<2>,3>> GetParameterTriangulation() const;
@@ -340,6 +385,19 @@ namespace netgen
     // shorter edges do not restrict the mesh size
     double min_edge_length = 0;
 
+    // see BlendSeams
+    bool seamless = false;
+    Array<unique_ptr<GeometryEdge>> blended_edges;
+    Array<unique_ptr<GeometryVertex>> blended_vertices;
+    // all edges and vertices of the CAD kernel, empty if none is blended out
+    Array<GeometryEdge*> kernel_edges;
+    Array<GeometryVertex*> kernel_vertices;
+
+    GeometryEdge & GetKernelEdge(int i) const
+    { return kernel_edges.Size() ? *kernel_edges[i] : *edges[i]; }
+    GeometryVertex & GetKernelVertex(int i) const
+    { return kernel_vertices.Size() ? *kernel_vertices[i] : *vertices[i]; }
+
   public:
 
     NetgenGeometry()
@@ -366,6 +424,11 @@ namespace netgen
     virtual Array<const GeometryVertex*> GetFaceVertices(const GeometryFace& face) const { return Array<const GeometryVertex*>{}; }
 
     void Clear();
+
+    // Takes the seams of periodic faces (cylinders, spheres, ...) out of the
+    // edges and joins the edges split only by a seam. This changes the numbers
+    // of edges and vertices, call it before meshing.
+    void BlendSeams();
 
     // identify shape me with shape you (vertices, edges or faces),
     // trafo maps me onto you, default is the translation of the centers
