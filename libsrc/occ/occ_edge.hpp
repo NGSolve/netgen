@@ -26,6 +26,7 @@ namespace netgen
         Handle(Geom_Curve) curve;
         double s0, s1;
         GProp_GProps props;
+        Box<3> bbox;
 
         public:
         OCCEdge(TopoDS_Shape edge_, GeometryVertex & start_, GeometryVertex & end_);
@@ -35,9 +36,10 @@ namespace netgen
         double GetLength() const override;
         Point<3> GetCenter() const override;
         Point<3> GetPoint(double t) const override;
-        double CalcStep(double t, double sag) const override;
         void ProjectPoint(Point<3>& p, EdgePointGeomInfo* gi) const override;
         Vec<3> GetTangent(double t) const override;
+        Vec<3> GetSecondDerivative(double t) const override;
+        Box<3> GetBoundingBox() const override { return bbox; }
         bool IsDegenerated(double) const override {
           return BRep_Tool::Degenerated(edge);
         }

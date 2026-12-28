@@ -15,7 +15,6 @@
 
 #include <meshing.hpp>
 #include "occ_utils.hpp"
-#include "occmeshsurf.hpp"
 
 #include <BOPAlgo_BuilderShape.hxx>
 #include <BRepTools_ReShape.hxx>
@@ -43,8 +42,6 @@ namespace netgen
 {
 
   // extern DLL_HEADER MeshingParameters mparam;
-
-#define PROJECTION_TOLERANCE 1e-10
 
 #define ENTITYISVISIBLE 1
 #define ENTITYISHIGHLIGHTED 2
@@ -95,24 +92,6 @@ namespace netgen
 
 
 
-  class Line
-  {
-  public:
-    Point<3> p0, p1;
-    int layer = 1;
-    double Dist (Line l);
-    double Length () { return (p1-p0).Length(); }
-  };
-  
-
-
-  inline double Det3 (double a00, double a01, double a02,
-                      double a10, double a11, double a12,
-                      double a20, double a21, double a22)
-  {
-    return a00*a11*a22 + a01*a12*a20 + a10*a21*a02 - a20*a11*a02 - a10*a01*a22 - a21*a12*a00;
-  }
-  
   class DLL_HEADER OCCParameters
   {
   public:
@@ -200,7 +179,6 @@ namespace netgen
     std::shared_ptr<OCCAssemblyNode> assembly_tree;
     TopTools_IndexedMapOfShape fmap, emap, vmap, somap, shmap, wmap;
     Array<bool> fsingular, esingular, vsingular;
-    Box<3> boundingbox;
 
     mutable int changed;
     mutable Array<int> facemeshstatus;
@@ -252,7 +230,10 @@ namespace netgen
     }
 
     void SetOCCParameters(const OCCParameters& par)
-    { occparam = par; }
+    {
+      occparam = par;
+      min_edge_length = par.resthminedgelenenable ? par.resthminedgelen : 0;
+    }
 
     using NetgenGeometry::GetVertex;
     using NetgenGeometry::GetEdge;
@@ -294,11 +275,6 @@ namespace netgen
     bool MeshFace(Mesh& mesh, const MeshingParameters& mparam,
                      int nr, FlatArray<int, PointIndex> glob2loc) const override;
     // void OptimizeSurface(Mesh& mesh, const MeshingParameters& mparam) const override {}
-    double BentEdgeAngle(const MeshingParameters& mparam) const override
-    {
-      if (mparam.curvaturesafety <= 0) return 0;
-      return min (max (1.0 / mparam.curvaturesafety, M_PI/3), 0.5*M_PI);
-    }
  
     void Save (const filesystem::path & filename) const override;
     void SaveToMeshFile (ostream & /* ost */) const override;
@@ -306,10 +282,11 @@ namespace netgen
     void DoArchive(Archive& ar) override;
 
     void BuildFMap();
+    void BuildFaceTriangulations() const;
 
     auto GetShape() const { return shape; }
     Box<3> GetBoundingBox() const
-    { return boundingbox; }
+    { return bounding_box; }
 
     int NrSolids() const
     { return somap.Extent(); }
@@ -320,19 +297,14 @@ namespace netgen
     { return fmap.Extent(); }
 
     void SetCenter()
-    { center = boundingbox.Center(); }
+    { center = bounding_box.Center(); }
 
     Point<3> Center() const
     { return center; }
 
-    OCCSurface GetSurface (int surfi)
-    {
-      cout << "OCCGeometry::GetSurface using PLANESPACE" << endl;
-      return OCCSurface (TopoDS::Face(fmap(surfi)), PLANESPACE);
-    }
-
     void CalcBoundingBox ();
     void BuildVisualizationMesh (double deflection = 0.01, double angle = 0.5);
+    GeometryVisualizationData GetVisualizationData (double deflection, double angle) const override;
     
     void RecursiveTopologyTree (const TopoDS_Shape & sh,
                                 stringstream & str,
@@ -466,15 +438,6 @@ namespace netgen
   DLL_HEADER OCCGeometry * LoadOCC_IGES (const filesystem::path & filename);
   DLL_HEADER OCCGeometry * LoadOCC_STEP (const filesystem::path & filename);
   DLL_HEADER OCCGeometry * LoadOCC_BREP (const filesystem::path & filename);
-
-  // Philippose - 31.09.2009
-  // External access to the mesh generation functions within the OCC
-  // subsystem (Not sure if this is the best way to implement this....!!)
-  DLL_HEADER extern void OCCSetLocalMeshSize(const OCCGeometry & geom, Mesh & mesh, const MeshingParameters & mparam,
-                                             const OCCParameters& occparam);
-
-  DLL_HEADER extern bool OCCMeshFace (const OCCGeometry & geom, Mesh & mesh, FlatArray<int, PointIndex> glob2loc,
-                       const MeshingParameters & mparam, int nr, int projecttype, bool delete_on_failure);
 
   inline auto GetModified(BRepBuilderAPI_MakeShape & builder, TopoDS_Shape shape) { return builder.Modified(shape); }
   inline auto GetModified(BRepTools_History & history, TopoDS_Shape shape) { return history.Modified(shape); }

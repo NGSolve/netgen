@@ -56,6 +56,7 @@ namespace netgen
     optional<Transformation<3>> trafo;
     Identifications::ID_TYPE type;
     string name = "";
+    bool derived = false;  // added by ProcessIdentifications
   };
 
   class DLL_HEADER GeometryShape
@@ -98,15 +99,26 @@ namespace netgen
     virtual const GeometryVertex& GetEndVertex() const { return *end; }
     virtual GeometryVertex& GetStartVertex() { return *start; }
     virtual GeometryVertex& GetEndVertex() { return *end; }
-    virtual double GetLength() const = 0;
-    virtual Point<3> GetCenter() const = 0;
+
+    // the edge is parametrized by t in [0,1], only GetPoint and GetTangent
+    // are required, the other functions have generic default implementations
     virtual Point<3> GetPoint(double t) const = 0;
+    // derivative with respect to t
+    virtual Vec<3> GetTangent(double t) const = 0;
+    // second derivative with respect to t, default by finite differences
+    virtual Vec<3> GetSecondDerivative(double t) const;
+    virtual double GetCurvature(double t) const;
+    virtual double GetLength() const;
+    virtual Point<3> GetCenter() const { return GetPoint(0.5); }
+    // default by sampling
+    virtual Box<3> GetBoundingBox() const;
     // Calculate parameter step respecting edges sag value
-    virtual double CalcStep(double t, double sag) const = 0;
+    virtual double CalcStep(double t, double sag) const;
     virtual bool IsDegenerated(double tol = 1e-10) const {
       return GetLength() < tol;
     }
-    virtual void ProjectPoint(Point<3>& p, EdgePointGeomInfo* gi) const = 0;
+    // closest point on the edge, default by sampling and Newton's method
+    virtual void ProjectPoint(Point<3>& p, EdgePointGeomInfo* gi) const;
     // For closed edges, the closing vertex (parameter 0 or 1) takes the
     // value on the side of the other point
     virtual void AlignGeomInfo(EdgePointGeomInfo& gi1, EdgePointGeomInfo& gi2) const
@@ -166,7 +178,6 @@ namespace netgen
       newgi.dist = t;
       newp = GetPoint (t);
     }
-    virtual Vec<3> GetTangent(double t) const = 0;
     virtual bool IsMappedShape( const GeometryShape & other, const Transformation<3> & trafo, double tolerance ) const override;
     virtual void Divide(const MeshingParameters & mparam, const Mesh & mesh, Array<Point<3>> & points, Array<double> & params);
   };
@@ -174,17 +185,69 @@ namespace netgen
   class DLL_HEADER GeometryFace : public GeometryShape
   {
   public:
+    // one oriented occurrence of an edge in the boundary of the face,
+    // the face is on the left side (with respect to du x dv),
+    // a seam edge occurs twice
+    struct EdgeUse
+    {
+      GeometryEdge * edge;
+      bool reversed;
+    };
+
+    struct ParameterDomain
+    {
+      Box<2> face;      // parameter range of the face
+      Box<2> surface;   // range projections stay in, not used for periodic parameters
+      double uperiod = 0, vperiod = 0;
+    };
+
+    // a boundary curve of the parameter domain that is one point of the
+    // surface (pole, apex), given by samples in the parameter domain
+    struct SingularPoint
+    {
+      Point<3> p;
+      Array<Point<2>> uv;
+    };
+
     Array<GeometryEdge*> edges;
+    // needed by the default GetBoundary
+    Array<EdgeUse> edgeuses;
     int domin=-1, domout=-1;
+    // face normal is -(du x dv) of the parametrization
+    bool reversed = false;
 
     virtual Point<3> GetCenter() const = 0;
-    virtual size_t GetNBoundaries() const = 0;
-    virtual Array<Segment> GetBoundary(const Mesh& mesh) const = 0;
+    // signed area, negative if the boundary runs the wrong way. Limits the
+    // meshed area if available
+    virtual optional<double> GetArea() const { return nullopt; }
+    virtual Array<Segment> GetBoundary(const Mesh& mesh) const;
 
+    // Optional parametrization (u,v) -> x of the face. If provided, generic
+    // implementations of the following functions are used: GetPoint,
+    // ProjectPointGI, GetNormal, AlignGeomInfo, GetCurvature, RestrictH,
+    // GetBoundary and faces are meshed in parameter space.
+    virtual bool HasParametrization() const { return false; }
+    virtual ParameterDomain GetParameterDomain() const;
+    // point and first derivatives for all (u,v), also outside of the domain
+    // (extrapolated or clamped), false if there are no derivatives (apex)
+    virtual bool Evaluate(double u, double v, Point<3> & p, Vec<3> & du, Vec<3> & dv) const;
+    // second derivatives, default by finite differences
+    virtual bool EvaluateSecond(double u, double v, Vec<3> & duu, Vec<3> & duv, Vec<3> & dvv) const;
+    // (u,v) of edgeuses[i] at edge parameter t, nullopt if not available
+    virtual optional<Point<2>> GetEdgeUseUV(int i, double t) const { return nullopt; }
+    // coarse triangles of the parameter domain to sample the curvature on,
+    // default is a grid of the domain's box
+    virtual Array<std::array<Point<2>,3>> GetParameterTriangulation() const;
+    // default are the degenerated edges in edgeuses
+    virtual Array<SingularPoint> GetSingularPoints() const;
+    // du, dv do not span the tangent plane (pole, apex)
+    bool IsSingular(const PointGeomInfo & gi) const;
+
+    // closest point on the face
     virtual PointGeomInfo Project(Point<3>& p) const = 0;
     // Project point using geo info. Fast if point is close to
     // parametrization in geo info.
-    virtual bool ProjectPointGI(Point<3>& p, PointGeomInfo& gi) const =0;
+    virtual bool ProjectPointGI(Point<3>& p, PointGeomInfo& gi) const;
     // geominfo of the point p on the face, gi is the start value
     void UpdateGeomInfo(const Point<3>& p, PointGeomInfo& gi) const
     {
@@ -199,20 +262,19 @@ namespace netgen
       gi = Project(pnew);
       return (p-pnew).Length() < 1e-10 * GetBoundingBox().Diam() ;
     }
-    virtual Point<3> GetPoint(const PointGeomInfo& gi) const = 0;
+    virtual Point<3> GetPoint(const PointGeomInfo& gi) const;
     // makes the parameters of two points consistent for interpolation:
     // periodic parameters, at singular points (poles) the other one's parameter
-    virtual void AlignGeomInfo(PointGeomInfo& gi1, PointGeomInfo& gi2) const { ; }
-    virtual void CalcEdgePointGI(const GeometryEdge& edge,
-                                 double t,
-                                 EdgePointGeomInfo& egi) const = 0;
+    virtual void AlignGeomInfo(PointGeomInfo& gi1, PointGeomInfo& gi2) const;
     virtual Box<3> GetBoundingBox() const = 0;
 
     // Get curvature in point from local coordinates in PointGeomInfo
-    virtual double GetCurvature(const PointGeomInfo& gi) const = 0;
+    virtual double GetCurvature(const PointGeomInfo& gi) const;
 
-    virtual void RestrictH(Mesh& mesh, const MeshingParameters& mparam) const = 0;
-    virtual Vec<3> GetNormal(const Point<3>& p, const PointGeomInfo* gi = nullptr) const = 0;
+    virtual void RestrictH(Mesh& mesh, const MeshingParameters& mparam) const;
+    // at singular points, by the curvature one local h away
+    void RestrictHSingular(Mesh& mesh, const MeshingParameters& mparam) const;
+    virtual Vec<3> GetNormal(const Point<3>& p, const PointGeomInfo* gi = nullptr) const;
 
     virtual void PointBetween(const Point<3>& p1,
                               const Point<3>& p2,
@@ -250,9 +312,23 @@ namespace netgen
     Array<GeometryEdge*> free_edges; // edges with no adjacent face
   };
 
+  // triangulation of faces and polylines of edges for drawing
+  struct GeometryVisualizationData
+  {
+    std::vector<float> vertices;        // 3 points per triangle
+    std::vector<float> normals;         // per triangle point
+    std::vector<uint32_t> indices;      // face number per triangle
+    std::vector<float> edges;           // 2 points per segment
+    std::vector<uint32_t> edge_indices; // edge number per segment
+    std::vector<float> face_colors, edge_colors;
+    std::vector<float> vertex_points, vertex_colors;
+    std::vector<float> min, max;        // bounding box
+  };
+
   class DLL_HEADER NetgenGeometry
   {
     unique_ptr<Refinement> ref;
+    bool identifications_changed = false;
   protected:
     Array<unique_ptr<GeometryVertex>> vertices;
     Array<unique_ptr<GeometryEdge>> edges;
@@ -261,6 +337,8 @@ namespace netgen
     Array<std::pair<Point<3>, double>> restricted_h;
     Box<3> bounding_box;
     int dimension = 3;
+    // shorter edges do not restrict the mesh size
+    double min_edge_length = 0;
 
   public:
 
@@ -288,6 +366,15 @@ namespace netgen
     virtual Array<const GeometryVertex*> GetFaceVertices(const GeometryFace& face) const { return Array<const GeometryVertex*>{}; }
 
     void Clear();
+
+    // identify shape me with shape you (vertices, edges or faces),
+    // trafo maps me onto you, default is the translation of the centers
+    void Identify(GeometryShape & me, GeometryShape & you, string name,
+                  Identifications::ID_TYPE type, optional<Transformation<3>> trafo = nullopt);
+    bool HaveIdentifications(Identifications::ID_TYPE type) const;
+
+    // maxh of solids and faces restricts maxh of their faces and edges
+    void PropagateMaxH();
 
     virtual int GenerateMesh (shared_ptr<Mesh> & mesh, MeshingParameters & mparam);
 
@@ -323,7 +410,12 @@ namespace netgen
                      int nr, FlatArray<int, PointIndex> glob2loc) const;
     virtual void MapSurfaceMesh( Mesh & mesh, const GeometryFace & dst, std::map<tuple<PointIndex, int>, PointIndex> & mapto) const;
     virtual void OptimizeSurface(Mesh& mesh, const MeshingParameters& mparam) const;
-    virtual double BentEdgeAngle(const MeshingParameters& mparam) const { return 0; }
+    // surface edges turning by more are split
+    virtual double BentEdgeAngle(const MeshingParameters& mparam) const
+    {
+      if (mparam.curvaturesafety <= 0) return 0;
+      return min (max (1.0 / mparam.curvaturesafety, M_PI/3), 0.5*M_PI);
+    }
     void SplitBentEdges(Mesh& mesh, const MeshingParameters& mparam, int first = 0) const;
 
     virtual void FinalizeMesh(Mesh& mesh) const;
@@ -400,8 +492,17 @@ namespace netgen
                               const EdgePointGeomInfo & egi,
                               int edgenr = -1) const
     {
+      if(edgenr > 0 && edgenr-1 < edges.Size())
+        {
+          auto t = edges[edgenr-1]->GetTangent(egi.dist);
+          t.Normalize();
+          return t;
+        }
       throw Exception("Base geometry get tangent called");
     }
+
+    // deflection is relative to the bounding box, angle in radians
+    virtual GeometryVisualizationData GetVisualizationData (double deflection, double angle) const;
 
     virtual void Save (const filesystem::path & filename) const;
     virtual void SaveToMeshFile (ostream & /* ost */) const { ; }

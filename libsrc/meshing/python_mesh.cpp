@@ -1044,10 +1044,184 @@ DLL_HEADER void ExportNetgenMeshing(py::module_ &m)
 
     };
 
+  py::class_<GeometryShape>
+    (m, "GeometryShape", "Vertex, edge, face or solid of a NetgenGeometry with its meshing properties")
+    .def_ro("nr", &GeometryShape::nr, "0-based number in the geometry")
+    .def_prop_rw("name",
+                  [] (GeometryShape & s) -> py::object
+                  { return s.properties.name ? py::cast(*s.properties.name) : py::none(); },
+                  [] (GeometryShape & s, optional<string> name) { s.properties.name = name; },
+                  "name of the boundary, material, edge or vertex")
+    .def_prop_rw("maxh",
+                  [] (GeometryShape & s) { return s.properties.maxh; },
+                  [] (GeometryShape & s, double maxh) { s.properties.maxh = maxh; })
+    .def_prop_rw("hpref",
+                  [] (GeometryShape & s) { return s.properties.hpref; },
+                  [] (GeometryShape & s, double hpref) { s.properties.hpref = hpref; },
+                  "number of geometric refinement levels towards this shape")
+    .def_prop_rw("layer",
+                  [] (GeometryShape & s) { return s.properties.layer; },
+                  [] (GeometryShape & s, int layer) { s.properties.layer = layer; },
+                  "mesh size layer")
+    .def_prop_rw("col",
+                  [] (GeometryShape & s) -> py::object
+                  {
+                    if(!s.properties.col) return py::none();
+                    auto c = *s.properties.col;
+                    return py::make_tuple(c[0], c[1], c[2], c[3]);
+                  },
+                  [] (GeometryShape & s, std::vector<double> c)
+                  {
+                    if(c.size() == 3) c.push_back(1.0);
+                    if(c.size() != 4) throw Exception("col needs 3 or 4 entries");
+                    s.properties.col = Vec<4>(c[0], c[1], c[2], c[3]);
+                  }, "color (r,g,b[,alpha])")
+    ;
+  py::class_<GeometryVertex, GeometryShape>
+    (m, "GeometryVertex")
+    .def_prop_ro("p", [] (GeometryVertex & v) { return v.GetPoint(); })
+    ;
+  py::class_<GeometryEdge, GeometryShape>
+    (m, "GeometryEdge")
+    .def_prop_ro("start", [] (GeometryEdge & e) { return e.GetStartVertex().nr; })
+    .def_prop_ro("end", [] (GeometryEdge & e) { return e.GetEndVertex().nr; })
+    .def_prop_ro("length", [] (GeometryEdge & e) { return e.GetLength(); })
+    .def_prop_rw("partition",
+                  [] (GeometryEdge & e) -> py::object
+                  {
+                    if(!e.properties.partition) return py::none();
+                    py::list l;
+                    for(auto t : *e.properties.partition) l.append(t);
+                    return l;
+                  },
+                  [] (GeometryEdge & e, optional<std::vector<double>> val)
+                  {
+                    e.properties.partition = nullopt;
+                    if(!val) return;
+                    Array<double> partition;
+                    for(auto t : *val) partition.Append(t);
+                    e.properties.partition = std::move(partition);
+                  }, "edge parameters in (0,1) of the mesh points")
+    .def("__call__", [] (GeometryEdge & e, double t) { return e.GetPoint(t); },
+         py::arg("t"), "point at the edge parameter t in [0,1]")
+    ;
+  py::class_<GeometryFace, GeometryShape>
+    (m, "GeometryFace")
+    .def_ro("domin", &GeometryFace::domin, "0-based solid behind the face, -1 for outside")
+    .def_ro("domout", &GeometryFace::domout, "0-based solid in front of the face, -1 for outside")
+    .def_prop_rw("quad_dominated",
+                  [] (GeometryFace & f) { return f.properties.quad_dominated; },
+                  [] (GeometryFace & f, optional<bool> quad) { f.properties.quad_dominated = quad; })
+    .def_prop_ro("edges", [] (GeometryFace & f)
+                           {
+                             py::list l;
+                             for(auto e : f.edges) l.append(e->nr);
+                             return l;
+                           }, "numbers of the edges of the face")
+    .def_prop_ro("center", [] (GeometryFace & f) { return f.GetCenter(); })
+    .def("Project", [] (GeometryFace & f, Point<3> p)
+         {
+           auto gi = f.Project(p);
+           return py::make_tuple(p, py::make_tuple(gi.u, gi.v));
+         }, py::arg("p"), "closest point on the face and its (u,v) parameters")
+    .def("Normal", [] (GeometryFace & f, Point<3> p)
+         {
+           auto gi = f.Project(p);
+           return f.GetNormal(p, &gi);
+         }, py::arg("p"), "unit normal at the projection of p, pointing from domin to domout")
+    ;
+  py::class_<GeometrySolid, GeometryShape>
+    (m, "GeometrySolid")
+    ;
+
   RegisterPyArchiveCaster<NetgenGeometry>();
   py::class_<NetgenGeometry, NetgenGeometryTrampoline>(m, "NetgenGeometry", py::dynamic_attr())
     .def(py::init<> ())
     .def("RestrictH", &NetgenGeometry::RestrictH)
+    .def_prop_ro("vertices", [] (py::object self)
+         {
+           py::list l;
+           for(auto & v : py::cast<NetgenGeometry&>(self).Vertices())
+             l.append(py::cast(v.get(), py::rv_policy::reference_internal, self));
+           return l;
+         })
+    .def_prop_ro("edges", [] (py::object self)
+         {
+           py::list l;
+           for(auto & e : py::cast<NetgenGeometry&>(self).Edges())
+             l.append(py::cast(e.get(), py::rv_policy::reference_internal, self));
+           return l;
+         })
+    .def_prop_ro("faces", [] (py::object self)
+         {
+           py::list l;
+           for(auto & f : py::cast<NetgenGeometry&>(self).Faces())
+             l.append(py::cast(f.get(), py::rv_policy::reference_internal, self));
+           return l;
+         })
+    .def_prop_ro("solids", [] (py::object self)
+         {
+           py::list l;
+           for(auto & s : py::cast<NetgenGeometry&>(self).Solids())
+             l.append(py::cast(s.get(), py::rv_policy::reference_internal, self));
+           return l;
+         })
+    .def("_visualizationData", [] (NetgenGeometry & self, double deflection, double angle)
+         {
+           GeometryVisualizationData vis;
+           {
+             py::gil_scoped_release release;
+             vis = self.GetVisualizationData(deflection, angle);
+           }
+           py::dict res;
+           res["vertices"] = MoveToNumpy(vis.vertices);
+           res["edges"] = MoveToNumpy(vis.edges);
+           res["edge_indices"] = MoveToNumpy(vis.edge_indices);
+           res["edge_colors"] = MoveToNumpy(vis.edge_colors);
+           res["indices"] = MoveToNumpy(vis.indices);
+           res["normals"] = MoveToNumpy(vis.normals);
+           res["face_colors"] = MoveToNumpy(vis.face_colors);
+           res["vertex_points"] = MoveToNumpy(vis.vertex_points);
+           res["vertex_colors"] = MoveToNumpy(vis.vertex_colors);
+           res["min"] = MoveToNumpy(vis.min);
+           res["max"] = MoveToNumpy(vis.max);
+           return res;
+         }, py::arg("deflection")=0.01, py::arg("angle")=0.5,
+         "triangulation of faces and polylines of edges for drawing")
+    .def("Identify", [] (NetgenGeometry & self, GeometryShape & me, GeometryShape & you,
+                         string name, Identifications::ID_TYPE type, optional<Transformation<3>> trafo)
+         {
+           self.Identify(me, you, name, type, trafo);
+         }, py::arg("me"), py::arg("you"), py::arg("name"),
+         py::arg("type") = Identifications::PERIODIC, py::arg("trafo") = nullopt,
+         "Identify vertices, edges or faces for periodic meshing, trafo maps me onto you, "
+         "default is the translation between the centers. Edges and vertices of identified "
+         "faces are identified automatically.")
+    .def("GenerateMesh", [](shared_ptr<NetgenGeometry> geo, MeshingParameters * pars,
+                            NgMPI_Comm comm, shared_ptr<Mesh> mesh, py::kwargs kwargs)
+         {
+           MeshingParameters mp;
+           if(pars) mp = *pars;
+           CreateMPfromKwargs(mp, kwargs);
+           py::gil_scoped_release gil_release;
+           if(!mesh)
+             mesh = make_shared<Mesh>();
+           mesh->SetCommunicator(comm);
+           mesh->SetGeometry(geo);
+           if(comm.Rank() == 0)
+             {
+               SetGlobalMesh(mesh);
+               if(geo->GenerateMesh(mesh, mp) != 0)
+                 throw Exception("Meshing failed!");
+               ng_geometry = geo;
+               if(comm.Size() > 1)
+                 mesh->Distribute();
+             }
+           else
+             mesh->SendRecvMesh();
+           return mesh;
+         }, py::arg("mp") = nullptr, py::arg("comm") = NgMPI_Comm{}, py::arg("mesh") = nullptr,
+         py::arg("kwargs"), meshingparameter_description.c_str())
              ;
   
   RegisterPyArchiveCaster<Mesh>();

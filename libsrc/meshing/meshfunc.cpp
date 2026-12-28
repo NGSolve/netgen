@@ -675,7 +675,7 @@ namespace netgen
                throw NgException ("Stop meshing since boundary mesh is overlapping");
              }
 
-           if(mesh.GetGeometry()->GetGeomType() == Mesh::GEOM_OCC)
+           if(mesh.GetGeometry()->HaveIdentifications(Identifications::CLOSESURFACES))
               FillCloseSurface( md[i] );
            CloseOpenQuads( md[i] );
            MeshDomain(md[i]);

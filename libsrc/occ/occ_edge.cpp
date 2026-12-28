@@ -18,6 +18,7 @@ namespace netgen
     {
         curve = BRep_Tool::Curve(edge, s0, s1);
         BRepGProp::LinearProperties(edge, props);
+        bbox = ::netgen::GetBoundingBox(edge);
 
         auto verts = GetVertices(edge);
         if(verts.size() != 2)
@@ -46,11 +47,6 @@ namespace netgen
     Point<3> OCCEdge::GetPoint(double t) const
     {
         return occ2ng( curve->Value(s0+t*(s1-s0)) );
-    }
-
-    double OCCEdge::CalcStep(double t, double sag) const
-    {
-        throw Exception(ToString("not implemented") + __FILE__ + ":" + ToString(__LINE__));
     }
 
     void OCCEdge::ProjectPoint(Point<3>& p, EdgePointGeomInfo* gi) const
@@ -103,6 +99,14 @@ namespace netgen
         gp_Vec v;
         curve->D1(t, p, v);
         return occ2ng(v) * (s1-s0);
+    }
+
+    Vec<3> OCCEdge::GetSecondDerivative(double t) const
+    {
+        gp_Pnt p;
+        gp_Vec d1, d2;
+        curve->D2(s0 + t*(s1-s0), p, d1, d2);
+        return occ2ng(d2) * sqr(s1-s0);
     }
 
 }
