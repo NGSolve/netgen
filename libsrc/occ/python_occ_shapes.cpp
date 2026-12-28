@@ -777,9 +777,12 @@ DLL_HEADER void ExportNgOCCShapes(py::module_ &m)
          })
     .def("GenerateMesh", [](TopoDS_Shape & shape,
                             MeshingParameters* pars, int dim,
-                            bool ngs_mesh, py::kwargs kwargs)
+                            bool ngs_mesh, bool seamless, py::kwargs kwargs)
     {
-      auto geo = py::cast(make_shared<OCCGeometry>(shape, dim));
+      auto occgeo = make_shared<OCCGeometry>(shape, dim);
+      if(seamless)
+        occgeo->BlendSeams();
+      auto geo = py::cast(occgeo);
       auto mesh = geo.attr("GenerateMesh")(pars, **kwargs);
       if(!ngs_mesh)
         return mesh;
@@ -793,9 +796,10 @@ DLL_HEADER void ExportNgOCCShapes(py::module_ &m)
           if (!e.matches(PyExc_ImportError)) throw;
           throw Exception("ngsolve module not found, cannot convert to ngsolve mesh, you can use 'ngs_mesh=False' to return a Netgen mesh instead");
         }
-    }, py::arg("mp")=nullptr, py::arg("dim")=3, py::arg("ngs_mesh")=true, py::arg("kwargs"),
+    }, py::arg("mp")=nullptr, py::arg("dim")=3, py::arg("ngs_mesh")=true, py::arg("seamless")=false, py::arg("kwargs"),
        "Generate a mesh for the shape. Returns an NGSolve mesh if ngs_mesh=True, "
-       "otherwise a Netgen mesh. Extra keyword arguments are forwarded to OCCGeometry.GenerateMesh.")
+       "otherwise a Netgen mesh. seamless=True leaves out the seams of periodic faces, "
+       "see OCCGeometry. Extra keyword arguments are forwarded to OCCGeometry.GenerateMesh.")
     .def("ShapeType", [] (const TopoDS_Shape & shape)
          {
            throw Exception ("use 'shape.type' instead of 'shape.ShapeType()'");
