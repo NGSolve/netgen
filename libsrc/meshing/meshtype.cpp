@@ -2395,7 +2395,7 @@ namespace netgen
     identifiedpoints_nr.Set ( { { pi1, pi2 }, identnr }, 1);
 
     if (identnr > maxidentnr) maxidentnr = identnr;
-    names.SetSize(maxidentnr);
+    if (names.Size() < maxidentnr) names.SetSize(maxidentnr);
 
     if (identnr+1 > idpoints_table.Size())
       idpoints_table.ChangeSize (identnr+1);
