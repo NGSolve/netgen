@@ -16,6 +16,7 @@
 #include "vsocc.hpp"
 
 #include <TopoDS_Edge.hxx>
+#include <TopoDS_Face.hxx>
 #include <IGESControl_Writer.hxx>
 
 // __declspec(dllimport) void AutoColourBcProps(Mesh & mesh, const char *bccolourfile);
