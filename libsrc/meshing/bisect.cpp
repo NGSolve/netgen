@@ -3104,7 +3104,7 @@ namespace netgen
                         mesh.VolumeElement(ei).GetType() == TET10)
                       {
                         mtets[cnttet].marked =
-                          (opt.onlyonce ? 3 : 1) * mesh.VolumeElement(ei).TestRefinementFlag();
+                          (opt.onlyonce ? 1 : 3) * mesh.VolumeElement(ei).TestRefinementFlag();
                         if (mtets[cnttet].marked)
                           cntm++;
                         cnttet++;
@@ -3113,7 +3113,7 @@ namespace netgen
                       {
                         cntprism++;
                         mprisms[cntprism-1].marked =
-                          2 * mesh.VolumeElement(ei).TestRefinementFlag();
+                          (opt.onlyonce ? 1 : 2) * mesh.VolumeElement(ei).TestRefinementFlag();
                         if (mprisms[cntprism-1].marked)
                           cntm++;
                       }
