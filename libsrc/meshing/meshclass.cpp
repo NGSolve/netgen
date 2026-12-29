@@ -7058,6 +7058,9 @@ namespace netgen
         ipts.Append(hash_pts[1]);
       }
 
+    if(inserted_points.empty())
+      PrintWarning("ZRefine: no points identified with name '", name, "'");
+
     // Store offset-point identifications for curving
     {
       auto & ident = GetIdentifications();
