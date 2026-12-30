@@ -298,6 +298,35 @@ namespace netgen
   /* ************* PointFunction **************************** */
 
 
+  // badness of pyramid, long side of the quad scaled to the short one
+  static double CalcPyramidBadness (const Mesh::T_POINTS & points, const ElementRef & el,
+                                    const MeshingParameters & mp, Vec<3> * grad)
+  {
+    Point<3> p[5];
+    for (int k = 0; k < 5; k++) p[k] = points[el[k]];
+    Vec<3> t1 = 0.5 * ((p[1]-p[0]) + (p[2]-p[3]));
+    Vec<3> t2 = 0.5 * ((p[3]-p[0]) + (p[2]-p[1]));
+    if (t1.Length() < t2.Length()) Swap (t1, t2);
+    double fac = 1 - t2.Length()/t1.Length();
+    t1.Normalize();
+    for (int k = 1; k < 5; k++)
+      p[k] -= (fac * ((p[k]-p[0]) * t1)) * t1;
+
+    double bad = 0;
+    Vec<3> sum(0,0,0), g;
+    for (int k = 0; k < 4; k++)
+      if (grad)
+        {
+          bad += 0.5 * CalcTetBadnessGrad (p[k], p[(k+1)%4], p[(k+2)%4], p[4], -1, 4, g, mp);
+          sum += 0.5 * g;
+        }
+      else
+        bad += 0.5 * CalcTetBadness (p[k], p[(k+1)%4], p[(k+2)%4], p[4], -1, mp);
+    if (grad) *grad = sum - (fac * (sum * t1)) * t1;
+    return bad;
+  }
+
+
   class PointFunction 
   {
   public:
@@ -336,15 +365,15 @@ namespace netgen
 
     Array<bool, PointIndex> non_tet_points(points.Size());
     non_tet_points = false;
-    // Don't optimize if point is adjacent to a non-tet element
+    // Don't optimize if point is adjacent to a non-tet element, except top of pyramid
     ParallelForRange(elements.Range(), [&] (auto myrange)
         {
           for(auto ei : myrange)
             {
               const auto & el = elements[ei];
               if(el.NP()!=4)
-                for(auto pi : el.PNums())
-                  non_tet_points[pi] = true;
+                for(auto i : Range(el.GetType()==PYRAMID ? 4 : el.GetNP()))
+                  non_tet_points[el[i]] = true;
             }
        });
 
@@ -353,7 +382,7 @@ namespace netgen
                {
                  const auto & el = elements[ei];
 
-                 if(el.NP()!=4 || (mp.only3D_domain_nr && mp.only3D_domain_nr != el.GetIndex().Nr1()) )
+                 if((el.NP()!=4 && el.GetType()!=PYRAMID) || (mp.only3D_domain_nr && mp.only3D_domain_nr != el.GetIndex().Nr1()) )
                    return;
 
                  for (PointIndex pi : el.PNums())
@@ -380,6 +409,11 @@ namespace netgen
     for (auto ei : elementsonpoint[actpind])
       {
         auto el = elements[ei];
+        if (el.GetType() == PYRAMID)
+          {
+            badness += CalcPyramidBadness (points, el, mp, nullptr);
+            continue;
+          }
         badness += CalcTetBadness (points[el[0]], points[el[1]], 
                                    points[el[2]], points[el[3]], -1, mp);
       }
@@ -400,6 +434,12 @@ namespace netgen
     for (auto ei : elementsonpoint[actpind])
       {
         auto el = elements[ei];
+        if (el.GetType() == PYRAMID)
+          {
+            f += CalcPyramidBadness (points, el, mp, &vgradi);
+            vgrad += vgradi;
+            continue;
+          }
         for (int k = 0; k < 4; k++)
           if (el[k] == actpind)
             {
@@ -435,6 +475,13 @@ namespace netgen
     for (auto ei : elementsonpoint[actpind])
       {
         auto el = elements[ei];
+
+        if (el.GetType() == PYRAMID)
+          {
+            for (int k = 0; k < 4; k++)
+              faces.Append (Element2d (el[k], el[(k+1)%4], el[(k+2)%4]));
+            continue;
+          }
       
         for (int k = 1; k <= 4; k++)
           if (el.PNum(k) == actpind)
