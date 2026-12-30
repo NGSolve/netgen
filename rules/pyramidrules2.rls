@@ -2,7 +2,7 @@ tolfak 0.5
 
 rule "Pyramid on quad"
 
-quality 100
+quality 10
 
 mappoints
 (0, 0, 0);
@@ -16,7 +16,7 @@ mapfaces
 newpoints
 (0.5, 0.5, -0.5) 
 	{ 0.25 X1, 0.25 X2, 0.25 X3, 0.25 X4 } 	
-	{ 0.25 Y1, 0.25 Y2, 0.25 Y3, 0.25 Y4 } { };
+	{ 0.25 Y1, 0.25 Y2, 0.25 Y3, 0.25 Y4 } { -0.25 Y3, -0.25 Y4 };
 
 newfaces
 (1, 2, 5);
@@ -52,7 +52,7 @@ endrule
 
 rule "small Pyramid on quad"
 
-quality 100
+quality 10
 
 mappoints
 (0, 0, 0);
@@ -64,9 +64,9 @@ mapfaces
 (1, 2, 3, 4) del;
 
 newpoints
-(0.5, 0.5, -0.1 )
+(0.5, 0.5, -0.15)
 	{ 0.25 X1, 0.25 X2, 0.25 X3, 0.25 X4 } 
-	{ 0.25 Y1, 0.25 Y2, 0.25 Y3, 0.25 Y4 } { };
+	{ 0.25 Y1, 0.25 Y2, 0.25 Y3, 0.25 Y4 } { -0.075 Y3, -0.075 Y4 };
 
 newfaces
 (1, 2, 5);
