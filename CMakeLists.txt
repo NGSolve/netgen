@@ -93,9 +93,11 @@ set(NG_INSTALL_SUFFIX netgen CACHE STRING "Suffix appended to install directorie
 
 if(USE_PYTHON)
   if(${CMAKE_VERSION} VERSION_GREATER_EQUAL 3.18)
-      find_package(Python3 REQUIRED COMPONENTS Development.Module)
       if(NOT EMSCRIPTEN)
-          find_package(Python3 COMPONENTS Interpreter Development.Embed)
+          find_package(Python3 REQUIRED COMPONENTS Interpreter Development.Module)
+          find_package(Python3 COMPONENTS Development.Embed)
+      else()
+          find_package(Python3 REQUIRED COMPONENTS Development.Module)
       endif()
   else()
     find_package(Python3 REQUIRED COMPONENTS Interpreter Development)
