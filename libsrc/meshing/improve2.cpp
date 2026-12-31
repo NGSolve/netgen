@@ -214,6 +214,7 @@ namespace netgen
 
     Array<Neighbour, SurfaceElementIndex> neighbors(mesh.GetNSE());
     auto elements_on_node = mesh.CreateCompressedPoint2SurfaceElementTable(faceindex);
+    auto face_points = elements_on_node.GetKeys();
 
     Array<bool, SurfaceElementIndex> swapped(mesh.GetNSE());
     Array<int,PointIndex> pdef(mesh.GetNP());
@@ -222,22 +223,10 @@ namespace netgen
     static const double minangle[] = { 0, 1.481, 2.565, 3.627, 4.683, 5.736, 7, 9 };
 
 
-    if(!faceindex.IsValid())
-      {
-        ParallelFor( Range(pangle), [&] (auto i) NETGEN_LAMBDA_INLINE
-            {
-              pangle[i] = 0.0;
-            });
-      }
-    else
-      {
-        ParallelFor( Range(seia), [&] (auto i) NETGEN_LAMBDA_INLINE
-            {
-              const Element2dRef & sel = mesh[seia[i]];
-              for (int j = 0; j < 3; j++)
-                  pangle[sel[j]] = 0.0;
-            });
-      }
+    ParallelFor( Range(face_points), [&] (auto i) NETGEN_LAMBDA_INLINE
+        {
+          pangle[face_points[i]] = 0.0;
+        });
 
     ParallelFor( Range(seia), [&] (auto i) NETGEN_LAMBDA_INLINE
         {
@@ -254,19 +243,15 @@ namespace netgen
             }
        });
 
-    ParallelFor( Range(seia), [&] (auto i) NETGEN_LAMBDA_INLINE
+    ParallelFor( Range(face_points), [&] (auto i) NETGEN_LAMBDA_INLINE
         {
-          const Element2dRef & sel = mesh[seia[i]];
-          for (int j = 0; j < 3; j++)
-            {
-              PointIndex pi = sel[j];
-              if (mesh[pi].Type() == INNERPOINT || mesh[pi].Type() == SURFACEPOINT)
-                pdef[pi] = -6;
-              else
-                for (int j = 0; j < 8; j++)
-                  if (pangle[pi] >= minangle[j])
-                    pdef[pi] = -1-j;
-            }
+          PointIndex pi = face_points[i];
+          if (mesh[pi].Type() == INNERPOINT || mesh[pi].Type() == SURFACEPOINT)
+            pdef[pi] = -6;
+          else
+            for (int j = 0; j < 8; j++)
+              if (pangle[pi] >= minangle[j])
+                pdef[pi] = -1-j;
        });
 
     ParallelFor( Range(seia), [this, &pdef, &neighbors, &seia, &elements_on_node] (auto i) NETGEN_LAMBDA_INLINE
@@ -619,31 +604,39 @@ namespace netgen
     int np = mesh.GetNP();
 
     auto elementsonnode = mesh.CreateCompressedPoint2SurfaceElementTable(faceindex);
+    auto face_points = elementsonnode.GetKeys();
+    QuickSort(face_points);
 
     // int ntasks = ngcore::TaskManager::GetMaxThreads();
     Array<std::tuple<PointIndex, PointIndex>> edges;
 
-    BuildEdgeList( mesh, elementsonnode, edges );
+    BuildEdgeList( mesh, elementsonnode, edges, face_points );
 
     Array<bool,PointIndex> fixed(np);
-    ParallelFor( fixed.Range(), [&] (auto i) NETGEN_LAMBDA_INLINE
-            { fixed[i] = mesh[i].Type() != SURFACEPOINT; });
+    ParallelFor( Range(face_points), [&] (auto i) NETGEN_LAMBDA_INLINE
+        {
+          PointIndex pi = face_points[i];
+          fixed[pi] = mesh[pi].Type() != SURFACEPOINT;
+        });
 
     timerstart1.Stop();
 
     ParallelFor( mesh.LockedPoints().Range(), [&] (auto i) NETGEN_LAMBDA_INLINE
-            {
-              fixed[mesh.LockedPoints()[i]] = true;
-            });
-
+        {
+          PointIndex pi = mesh.LockedPoints()[i];
+          if (elementsonnode[pi].Size())
+            fixed[pi] = true;
+        });
 
     Array<Vec<3>,PointIndex> normals(np);
 
-    ParallelFor( mesh.Points().Range(), [&] (auto pi) NETGEN_LAMBDA_INLINE
+    ParallelFor( Range(face_points), [&] (auto i) NETGEN_LAMBDA_INLINE
         {
-            if (elementsonnode[pi].Size())
+            PointIndex pi = face_points[i];
+            auto elements = elementsonnode[pi];
+            if (elements.Size())
               {
-                Element2dRef hel = mesh[elementsonnode[pi][0]];
+                Element2dRef hel = mesh[elements[0]];
                 for (int k = 0; k < 3; k++)
                   if (hel[k] == pi)
                     {
